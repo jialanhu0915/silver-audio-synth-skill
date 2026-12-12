@@ -5,14 +5,16 @@
  * 用法：
  *   node scripts/pitch.mjs freq C4
  *   node scripts/pitch.mjs cents 261.63 440
- *   node scripts/pitch.mjs scale D major
- *   node scripts/pitch.mjs chord D maj7
+ *   node scripts/pitch.mjs scale F major
+ *   node scripts/pitch.mjs chord Bb maj7
  *   node scripts/pitch.mjs transpose C4 3
  *   node scripts/pitch.mjs list
  */
 import { fileURLToPath } from 'node:url';
 
 const BASE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+const LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
+const LETTER_PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 
 const SCALES = {
   major: [0, 2, 4, 5, 7, 9, 11],
@@ -25,31 +27,52 @@ const SCALES = {
 };
 
 const CHORDS = {
-  maj: [0, 4, 7],
-  min: [0, 3, 7],
-  dim: [0, 3, 6],
-  aug: [0, 4, 8],
-  maj7: [0, 4, 7, 11],
-  min7: [0, 3, 7, 10],
-  dom7: [0, 4, 7, 10],
-  sus2: [0, 2, 7],
-  sus4: [0, 5, 7]
+  maj: { intervals: [0, 4, 7], letters: [0, 2, 4] },
+  min: { intervals: [0, 3, 7], letters: [0, 2, 4] },
+  dim: { intervals: [0, 3, 6], letters: [0, 2, 4] },
+  aug: { intervals: [0, 4, 8], letters: [0, 2, 4] },
+  maj7: { intervals: [0, 4, 7, 11], letters: [0, 2, 4, 6] },
+  min7: { intervals: [0, 3, 7, 10], letters: [0, 2, 4, 6] },
+  dom7: { intervals: [0, 4, 7, 10], letters: [0, 2, 4, 6] },
+  sus2: { intervals: [0, 2, 7], letters: [0, 1, 4] },
+  sus4: { intervals: [0, 5, 7], letters: [0, 3, 4] }
 };
 
-const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-
-export function noteToMidi(name) {
+function parseNote(name) {
   const m = /^([A-Ga-g])([#b]?)(-?\d*)$/.exec(String(name).trim());
   if (!m) throw new Error('无法识别的音名: ' + name);
-  let semi = BASE[m[1].toUpperCase()];
+  const letter = m[1].toUpperCase();
+  let semi = BASE[letter];
   if (m[2] === '#') semi += 1;
   if (m[2] === 'b') semi -= 1;
   const octave = m[3] === '' ? 4 : Number(m[3]);
-  return 12 * (octave + 1) + semi;
+  return { letter, midi: 12 * (octave + 1) + semi };
 }
 
-export function midiToName(midi) {
-  return NAMES[((midi % 12) + 12) % 12] + (Math.floor(midi / 12) - 1);
+function accString(semis) {
+  if (semis === 0) return '';
+  if (semis === 1) return '#';
+  if (semis === 2) return '##';
+  if (semis === -1) return 'b';
+  if (semis === -2) return 'bb';
+  throw new Error('音名拼写超出范围: ' + semis);
+}
+
+function spellMidi(midi, letter) {
+  const basePc = LETTER_PC[letter];
+  let pc = ((midi % 12) + 12) % 12;
+  let diff = pc - basePc;
+  if (diff > 6) diff -= 12;
+  if (diff < -6) diff += 12;
+  let octave = Math.floor(midi / 12) - 1;
+  const raw = basePc + diff;
+  if (raw < 0) octave += 1;
+  if (raw > 11) octave -= 1;
+  return letter + accString(diff) + octave;
+}
+
+export function noteToMidi(name) {
+  return parseNote(name).midi;
 }
 
 export function midiToFreq(midi, a4 = 440) {
@@ -67,19 +90,30 @@ export function centsBetween(f1, f2) {
 export function scale(root, mode) {
   const steps = SCALES[mode];
   if (!steps) throw new Error('未知音阶: ' + mode + '（可用: ' + Object.keys(SCALES).join(', ') + '）');
-  const base = noteToMidi(root);
-  return steps.map((s) => midiToName(base + s));
+  const { letter, midi } = parseNote(root);
+  const rootIdx = LETTERS.indexOf(letter);
+  if (steps.length === 7) {
+    return steps.map((step, i) => spellMidi(midi + step, LETTERS[(rootIdx + i) % 7]));
+  }
+  // 五声/布鲁斯不是七声音级，退回升号拼写
+  return steps.map((step) => {
+    const m = midi + step;
+    const names = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+    return names[((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1);
+  });
 }
 
 export function chord(root, quality) {
-  const steps = CHORDS[quality];
-  if (!steps) throw new Error('未知和弦: ' + quality + '（可用: ' + Object.keys(CHORDS).join(', ') + '）');
-  const base = noteToMidi(root);
-  return steps.map((s) => midiToName(base + s));
+  const spec = CHORDS[quality];
+  if (!spec) throw new Error('未知和弦: ' + quality + '（可用: ' + Object.keys(CHORDS).join(', ') + '）');
+  const { letter, midi } = parseNote(root);
+  const rootIdx = LETTERS.indexOf(letter);
+  return spec.intervals.map((semis, i) => spellMidi(midi + semis, LETTERS[(rootIdx + spec.letters[i]) % 7]));
 }
 
 export function transpose(name, semitones) {
-  return midiToName(noteToMidi(name) + Number(semitones));
+  const { letter, midi } = parseNote(name);
+  return spellMidi(midi + Number(semitones), letter);
 }
 
 function main(argv) {

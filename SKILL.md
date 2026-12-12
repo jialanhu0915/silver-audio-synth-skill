@@ -19,8 +19,8 @@ description: 'Use when asked to generate audio with accurate pitch — BGM, game
 2. **算音级**：不常见或拿不准的音，用 `pitch.mjs freq` 算出来，不许手写频率。
 3. **写谱面**：按 `references/score-format.md` 写 JSON（旋律、低音、和声分层）。
 4. **渲染**：`node scripts/synth.mjs <score.json> <out.wav>`
-5. **验音准**：`node scripts/pitch-check.mjs --score <score.json>`，必须 PASS。
-6. **循环**（可选）：`node scripts/loop.mjs <in.wav> <out.wav> <循环秒数>`，把多出来的尾音折回开头。
+5. **验音准**：先 `node scripts/pitch-check.mjs --score <score.json>`（逐音），再 `--wav <交付.wav>` 复核混音；都必须 PASS。
+6. **循环**（可选）：谱面写 `"loopBars": 8` 直接输出循环长度；或 `node scripts/loop.mjs <in.wav> <out.wav> <循环秒数>`。
 7. **交付**：WAV + 调性 / BPM / 音准统计 + “音色是合成的”这一边界。
 
 ## 硬规则
@@ -40,6 +40,7 @@ node scripts/pitch.mjs scale D major
 node scripts/pitch.mjs chord D maj7
 node scripts/synth.mjs examples/scale.json out/scale.wav
 node scripts/pitch-check.mjs --score examples/scale.json
+node scripts/pitch-check.mjs --score examples/bgm-loop.json --wav out/bgm.wav
 node scripts/loop.mjs out/bgm.wav out/bgm-loop.wav 21.33
 ```
 

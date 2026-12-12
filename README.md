@@ -1,6 +1,6 @@
 # silver-audio-synth-skill
 
-教 AI 写出音高准确的音频：先建立**基准音级**，再组织成 BGM / 旋律，最后才合成发声。v2。
+教 AI 写出音高准确的音频：先建立**基准音级**，再组织成 BGM / 旋律，最后才合成发声。v2.2。
 
 钢琴只是校准用的参考音色，不是目标；产出可以是 BGM、游戏配乐、提示音。
 
@@ -22,6 +22,7 @@ node scripts/pitch.mjs transpose C4 3
 
 node scripts/synth.mjs examples/bgm-loop.json out/bgm.wav
 node scripts/pitch-check.mjs --score examples/bgm-loop.json
+node scripts/pitch-check.mjs --score examples/bgm-loop.json --wav out/bgm.wav
 node scripts/loop.mjs out/bgm.wav out/bgm-loop.wav 21.33
 ```
 
@@ -36,19 +37,22 @@ node scripts/loop.mjs out/bgm.wav out/bgm-loop.wav 21.33
 
 音高是门槛；音色可以换，音高不能错。
 
-## v2 实测
+## v2.2 实测
 
 - 音阶示例（20 音）：中位 0.12c、最大 0.38c，PASS。
 - BGM 循环示例（8 小节 / 22.3 秒，39 音，旋律 + 低音 + 和声层）：中位 0.06c、最大 0.46c，PASS。
+- 混音复核（同一 BGM 的交付 WAV）：中位 0.30c、最大 2.34c，PASS。
+- 和弦单轨（`D4+F#4+A4` / `G4+B4+D5`）：独奏 6 音最大 0.21c；混音最大 0.96c，PASS。
 - `pitch.mjs`：`freq` / `scale` / `chord` / `transpose` / `cents` 均按 12-TET 计算。
-- `loop.mjs`：22.33 s 渲染折成 21.333 s 循环，接缝级差 0.0072，小于文件内部最大级差 0.102。
+- 调号拼写：F 大调输出 `Bb4`，F# 大调输出 `E#5`。
+- `loopBars`：8 小节直接输出 21.333 s 循环，接缝级差 0.0072，小于文件内部最大级差 0.102。
 
 ## 边界
 
 - 参数化合成，不是真实乐器采样，不能声称等同原声乐器。
 - 无音高的噪声、扫频、冲击类音效不在本版范围。
 - 旋律需自己写或来自公有领域；不内置受版权保护的谱。
-- 只测单音；和弦、颤音、强噪声不适用本方法。
+- 和弦用 `+` 写在一个事件里，检查时逐个音测；颤音、强噪声不适用本方法。
 
 ## 结构
 

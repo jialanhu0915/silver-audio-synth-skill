@@ -1,22 +1,19 @@
 #!/usr/bin/env node
 /*
- * pitch-check.mjs — 音准自检：渲染出来的每个音，实际基频和十二平均律差多少音分。
+ * pitch-check.mjs — 音准自检：每个音的实际基频和十二平均律差多少音分。
  *
  * 用法：
- *   node pitch-check.mjs --score <score.json>
- *   node pitch-check.mjs <out.wav> <midi>
+ *   node scripts/pitch-check.mjs --score <score.json>              # 逐音独奏渲染后测
+ *   node scripts/pitch-check.mjs --score <score.json> --wav <交付.wav>  # 直接在混音里测
+ *   node scripts/pitch-check.mjs <out.wav> <midi>
  *
  * 测量：HPS 初值 → 逐谐波找峰 → f_k = k·f0·√(1+B·k²) 联立拟合 → 音分误差。
  * 验收：中位 ≤ 2c、95 分位 ≤ 5c、最大 ≤ 10c、失败 0。
  */
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
-import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-
-const HERE = path.dirname(fileURLToPath(import.meta.url));
-const SYNTH = path.join(HERE, 'synth.mjs');
+import { renderScore } from './synth.mjs';
 
 const BASE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 
@@ -32,6 +29,12 @@ function noteToMidi(name) {
 
 function midiToFreq(midi) {
   return 440 * Math.pow(2, (midi - 69) / 12);
+}
+
+function splitEvent(name) {
+  const text = String(name).trim();
+  if (text.toUpperCase() === 'R') return [];
+  return text.split('+').map((part) => part.trim());
 }
 
 function readWav(file) {
@@ -84,20 +87,6 @@ function fft(re, im) {
   }
 }
 
-function spectrumAt(data, sr, start, n) {
-  const re = new Float64Array(n);
-  const im = new Float64Array(n);
-  for (let i = 0; i < n; i++) {
-    const w = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (n - 1));
-    const idx = start + i;
-    re[i] = (idx >= 0 && idx < data.length ? data[idx] : 0) * w;
-  }
-  fft(re, im);
-  const mag = new Float64Array(n / 2);
-  for (let k = 1; k < n / 2; k++) mag[k] = Math.hypot(re[k], im[k]);
-  return { mag, binHz: sr / n };
-}
-
 function hpsF0(seg, nominal) {
   const { mag, binHz } = seg;
   let best = -Infinity;
@@ -142,19 +131,13 @@ function peakNear(seg, f) {
 function fitInharmonic(partials, nominal) {
   let best = { res: Infinity, f0: nominal, B: 0 };
   for (let B = 0; B <= 0.0025; B += 1e-5) {
-    let num = 0;
-    let den = 0;
-    for (const p of partials) {
-      const s = p.k * Math.sqrt(1 + B * p.k * p.k);
-      num += s * p.f;
-      den += s * s;
-    }
-    const f0 = num / den;
+    const est = partials
+      .map((p) => p.f / (p.k * Math.sqrt(1 + B * p.k * p.k)))
+      .sort((a, b) => a - b);
+    const f0 = est[Math.floor(est.length / 2)];
     let res = 0;
-    for (const p of partials) {
-      const s = p.k * Math.sqrt(1 + B * p.k * p.k);
-      res += Math.pow(p.f - f0 * s, 2);
-    }
+    for (const e of est) res += Math.abs(e - f0);
+    res /= est.length;
     if (res < best.res) best = { res, f0, B };
   }
   return best;
@@ -177,6 +160,7 @@ function measure(data, sr, startSec, nominal, endSec) {
   const mag = new Float64Array(n / 2);
   for (let k = 1; k < n / 2; k++) mag[k] = Math.hypot(re[k], im[k]);
   const seg = { mag, binHz: sr / n };
+
   const guess = hpsF0(seg, nominal);
   const raw = [];
   for (let k = 1; k <= 10; k++) {
@@ -185,13 +169,26 @@ function measure(data, sr, startSec, nominal, endSec) {
   }
   if (raw.length < 2) return { ok: false, reason: '谐波不足' };
   const maxM = Math.max.apply(null, raw.map((p) => p.m));
-  const used = raw.filter((p) => p.m > maxM * 0.02);
+  let used = raw.filter((p) => p.m > maxM * 0.02);
   if (used.length < 2) return { ok: false, reason: '谐波不足' };
-  const fit = fitInharmonic(used, nominal);
+  let fit = fitInharmonic(used, nominal);
+  // 混音里其他声部会污染个别谐波峰：按残差剔除离群峰后重拟合。
+  for (let iter = 0; iter < 2; iter++) {
+    const residuals = used.map((p) => {
+      const s = p.k * Math.sqrt(1 + fit.B * p.k * p.k);
+      return 1200 * Math.log2(p.f / (fit.f0 * s));
+    });
+    const sorted = residuals.map(Math.abs).sort((a, b) => a - b);
+    const limit = Math.max(6, sorted[Math.floor(sorted.length / 2)] * 2.5);
+    const kept = used.filter((p, i) => Math.abs(residuals[i]) <= limit);
+    if (kept.length < 2 || kept.length === used.length) break;
+    used = kept;
+    fit = fitInharmonic(used, nominal);
+  }
   return { ok: true, f0: fit.f0, cents: 1200 * Math.log2(fit.f0 / nominal), used: used.length };
 }
 
-function report(rows) {
+function report(rows, label) {
   const ok = rows.filter((r) => r.ok);
   if (!ok.length) {
     console.log('没有有效测量');
@@ -202,7 +199,7 @@ function report(rows) {
   const p95 = abs[Math.min(abs.length - 1, Math.floor(abs.length * 0.95))];
   const max = abs[abs.length - 1];
   const fails = rows.length - ok.length;
-  console.log('音符 ' + rows.length + ' · 有效 ' + ok.length + ' · 失败 ' + fails);
+  console.log(label + ' 音符 ' + rows.length + ' · 有效 ' + ok.length + ' · 失败 ' + fails);
   console.log('|误差| 中位 ' + med.toFixed(2) + 'c · 95分位 ' + p95.toFixed(2) + 'c · 最大 ' + max.toFixed(2) + 'c');
   const worst = ok.slice().sort((a, b) => Math.abs(b.cents) - Math.abs(a.cents)).slice(0, 5);
   for (const w of worst) {
@@ -216,49 +213,50 @@ function report(rows) {
 const args = process.argv.slice(2);
 if (args[0] === '--score') {
   const scorePath = args[1];
-  const wavPath = args[3];
+  const wavIdx = args.indexOf('--wav');
+  const wavPath = wavIdx >= 0 ? args[wavIdx + 1] : null;
   if (!scorePath) {
-    console.error('用法: node pitch-check.mjs --score <score.json>');
+    console.error('用法: node scripts/pitch-check.mjs --score <score.json> [--wav <交付.wav>]');
     process.exit(2);
   }
   const score = JSON.parse(fs.readFileSync(scorePath, 'utf8'));
   const spb = 60 / (score.bpm || 100);
   const rows = [];
-  // 每个音轨单独渲染后检查：和弦/多轨混在一起会让基频测量不可靠。
-  for (let ti = 0; ti < (score.tracks || []).length; ti++) {
-    const track = score.tracks[ti];
-    const soloScore = { bpm: score.bpm, tracks: [track] };
-    const tmpJson = path.join(os.tmpdir(), 'pm-solo-' + process.pid + '-' + ti + '.json');
-    const tmpWav = tmpJson.replace(/\.json$/, '.wav');
-    fs.writeFileSync(tmpJson, JSON.stringify(soloScore));
-    const run = spawnSync(process.execPath, [SYNTH, tmpJson, tmpWav], { encoding: 'utf8' });
-    if (run.status !== 0) {
-      console.error('音轨 ' + ti + ' 渲染失败: ' + (run.stderr || run.stdout));
-      continue;
-    }
-    const { data, sr } = readWav(tmpWav);
+  let mix = null;
+  if (wavPath) mix = readWav(wavPath);
+
+  for (const track of score.tracks || []) {
+    const gain = track.gain == null ? 0.5 : Number(track.gain);
+    const instrument = track.instrument || 'piano';
     let beat = 0;
     for (const [name, dur] of track.notes) {
       const start = beat * spb;
-      if (String(name).toUpperCase() !== 'R') {
-        const midi = noteToMidi(name);
+      const len = Number(dur) * spb;
+      for (const sub of splitEvent(name)) {
+        const midi = noteToMidi(sub);
         const nominal = midiToFreq(midi);
-        const r = measure(data, sr, start + 0.05, nominal, start + Number(dur) * spb);
-        r.name = name;
+        let r;
+        if (mix) {
+          r = measure(mix.data, mix.sr, start + 0.05, nominal, start + len);
+        } else {
+          const solo = { bpm: score.bpm || 100, tracks: [{ instrument, gain, notes: [[sub, dur]] }] };
+          const data = renderScore(solo, 44100);
+          r = measure(data, 44100, 0.05, nominal, 0.05 + len);
+        }
+        r.name = sub;
         r.nominal = nominal;
         rows.push(r);
       }
       beat += Number(dur);
     }
-    try { fs.unlinkSync(tmpJson); fs.unlinkSync(tmpWav); } catch { /* 忽略 */ }
   }
-  const pass = report(rows);
+  const pass = report(rows, wavPath ? '混音' : '独奏');
   process.exit(pass ? 0 : 1);
 } else {
   const [wavPath, midiArg] = args;
   const midi = Number(midiArg);
   if (!wavPath || !Number.isFinite(midi)) {
-    console.error('用法: node pitch-check.mjs --score <score.json>');
+    console.error('用法: node scripts/pitch-check.mjs --score <score.json> [--wav <交付.wav>]');
     process.exit(2);
   }
   const { data, sr } = readWav(wavPath);

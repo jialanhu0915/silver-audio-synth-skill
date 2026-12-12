@@ -3,17 +3,20 @@
  * synth.mjs — 把谱面 JSON 渲染成 WAV（零依赖，Node 18+）。
  *
  * 用法：
- *   node synth.mjs <score.json> <out.wav>
+ *   node scripts/synth.mjs <score.json> <out.wav>
  *
  * 谱面格式见 references/score-format.md。
+ * 和弦写法：["D4+F#4+A4", 8]；循环：{"loopBars": 8, "beatsPerBar": 4}。
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { writeWav, foldLoop } from './loop.mjs';
 
 const BASE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const SR = 44100;
 
-function noteToMidi(name) {
+export function noteToMidi(name) {
   const m = /^([A-Ga-g])([#b]?)(-?\d*)$/.exec(String(name).trim());
   if (!m) throw new Error('无法识别的音名: ' + name);
   let semi = BASE[m[1].toUpperCase()];
@@ -23,8 +26,14 @@ function noteToMidi(name) {
   return 12 * (octave + 1) + semi;
 }
 
-function midiToFreq(midi) {
+export function midiToFreq(midi) {
   return 440 * Math.pow(2, (midi - 69) / 12);
+}
+
+function parseEvent(name) {
+  const text = String(name).trim();
+  if (text.toUpperCase() === 'R') return { rest: true, midis: [] };
+  return { rest: false, midis: text.split('+').map((part) => noteToMidi(part)) };
 }
 
 function clamp(x, a, b) {
@@ -66,7 +75,7 @@ function renderPianoNote(out, sr, startSec, midi, gain) {
   for (let k = 1; k <= P.count; k++) {
     const fk = k * f0 * Math.sqrt(1 + P.B * k * k);
     if (fk >= sr * 0.45) break;
-    const decay = Math.max(0.05, P.decay1 / (1 + (1.4 + 0.6 * ((midi - 21) / 87)) * (k - 1)));
+    const decay = Math.max(0.05, P.decay1 / (1 + (1.4 + 0.6 * clamp((midi - 21) / 87, 0, 1)) * (k - 1)));
     const amp = (amps[k - 1] / sum) * gain;
     const omega = (2 * Math.PI * fk) / sr;
     const lnS = Math.log(P.sustain);
@@ -81,10 +90,7 @@ function renderPianoNote(out, sr, startSec, midi, gain) {
       out[idx] += amp * v * Math.sin(omega * s);
     }
   }
-  // 击弦噪声：70 ms 的短噪声，随音区变亮
   const noiseLen = Math.floor(0.07 * sr);
-  const hp = 600 - 350 * P.bass;
-  const lp = Math.min(8000, 1400 + f0 * 6);
   let seed = 0x2f6e2b1;
   let prev = 0;
   const lnGain = 0.18 + 0.08 * P.bass;
@@ -127,37 +133,14 @@ function renderToneNote(out, sr, startSec, midi, gain, seconds) {
   }
 }
 
-function writeWav(file, samples, sr) {
-  const n = samples.length;
-  const pcm = Buffer.alloc(n * 2);
-  for (let i = 0; i < n; i++) {
-    pcm.writeInt16LE(Math.max(-32768, Math.min(32767, Math.round(samples[i] * 32767))), i * 2);
-  }
-  const header = Buffer.alloc(44);
-  header.write('RIFF', 0);
-  header.writeUInt32LE(36 + n * 2, 4);
-  header.write('WAVE', 8);
-  header.write('fmt ', 12);
-  header.writeUInt32LE(16, 16);
-  header.writeUInt16LE(1, 20);
-  header.writeUInt16LE(1, 22);
-  header.writeUInt32LE(sr, 24);
-  header.writeUInt32LE(sr * 2, 28);
-  header.writeUInt16LE(2, 32);
-  header.writeUInt16LE(16, 34);
-  header.write('data', 36);
-  header.writeUInt32LE(n * 2, 40);
-  fs.writeFileSync(file, Buffer.concat([header, pcm]));
-}
-
-function renderScore(score, sr) {
+export function renderScore(score, sr = SR) {
   const bpm = score.bpm || 100;
   const spb = 60 / bpm;
   const tracks = score.tracks || [];
   let totalBeats = 0;
   for (const track of tracks) {
     let beats = 0;
-    for (const [name, dur] of track.notes) beats += Number(dur);
+    for (const [, dur] of track.notes) beats += Number(dur);
     totalBeats = Math.max(totalBeats, beats);
   }
   const seconds = totalBeats * spb + 1.0;
@@ -169,10 +152,12 @@ function renderScore(score, sr) {
     for (const [name, dur] of track.notes) {
       const start = beat * spb;
       const len = Number(dur) * spb;
-      if (String(name).toUpperCase() !== 'R') {
-        const midi = noteToMidi(name);
-        if (instrument === 'piano') renderPianoNote(out, sr, start, midi, gain);
-        else renderToneNote(out, sr, start, midi, gain, len);
+      const event = parseEvent(name);
+      if (!event.rest) {
+        for (const midi of event.midis) {
+          if (instrument === 'piano') renderPianoNote(out, sr, start, midi, gain);
+          else renderToneNote(out, sr, start, midi, gain, len);
+        }
       }
       beat += Number(dur);
     }
@@ -183,17 +168,26 @@ function renderScore(score, sr) {
     const k = 0.98 / peak;
     for (let i = 0; i < out.length; i++) out[i] *= k;
   }
+  if (score.loopBars) {
+    const beatsPerBar = score.beatsPerBar || 4;
+    const loopSeconds = Number(score.loopBars) * beatsPerBar * spb;
+    const folded = foldLoop(out, sr, loopSeconds);
+    console.log('循环 ' + loopSeconds.toFixed(3) + ' s · 折回尾音 ' + (folded.tailLen / sr).toFixed(3) +
+      ' s · 接缝级差 ' + folded.seam.toFixed(5));
+    return folded.samples;
+  }
   return out;
 }
 
-const [scorePath, outPath] = process.argv.slice(2);
-if (!scorePath || !outPath) {
-  console.error('用法: node synth.mjs <score.json> <out.wav>');
-  process.exit(2);
+const isMain = process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1]);
+if (isMain) {
+  const [scorePath, outPath] = process.argv.slice(2);
+  if (!scorePath || !outPath) {
+    console.error('用法: node scripts/synth.mjs <score.json> <out.wav>');
+    process.exit(2);
+  }
+  const score = JSON.parse(fs.readFileSync(scorePath, 'utf8'));
+  const samples = renderScore(score, SR);
+  writeWav(path.resolve(outPath), samples, SR);
+  console.log('已渲染 ' + outPath + '：' + (samples.length / SR).toFixed(2) + ' 秒');
 }
-const score = JSON.parse(fs.readFileSync(scorePath, 'utf8'));
-const samples = renderScore(score, SR);
-const resolvedOut = path.resolve(outPath);
-fs.mkdirSync(path.dirname(resolvedOut), { recursive: true });
-writeWav(resolvedOut, samples, SR);
-console.log('已渲染 ' + outPath + '：' + (samples.length / SR).toFixed(2) + ' 秒');
