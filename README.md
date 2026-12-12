@@ -1,6 +1,6 @@
 # silver-audio-synth-skill
 
-教 AI 写出音高准确的音频：先建立**基准音级**，再组织成 BGM / 旋律，最后才合成发声；音效单独走时长/频谱验收。v2.3。
+教 AI 写出音高准确的音频：先建立**基准音级**，再组织成 BGM / 旋律，最后才合成发声；音色分层、混音和音效各有可测指标。v2.4。
 
 钢琴只是校准用的参考音色，不是目标；产出可以是 BGM、游戏配乐、提示音。
 
@@ -12,6 +12,7 @@
 | 组织 | 调性、和弦进行、旋律、节奏、BGM 循环 | `references/composition.md` |
 | 声音 | 参数化 preset 合成（`piano` 参考音色、`tone` 通用音色） | `scripts/synth.mjs` |
 | 音效 | 噪声 / 扫频 / 冲击（无稳定音高） | `scripts/sfx-check.mjs` |
+| 混音 | 频段分工、声像、立体声、混音体检 | `scripts/mix-check.mjs` |
 
 ## 快速开始
 
@@ -28,6 +29,9 @@ node scripts/loop.mjs out/bgm.wav out/bgm-loop.wav 21.33
 
 node scripts/synth.mjs examples/sfx.json out/sfx.wav
 node scripts/sfx-check.mjs examples/sfx.json out/sfx.wav
+
+node scripts/synth.mjs examples/layered.json out/layered.wav
+node scripts/mix-check.mjs out/layered.wav
 ```
 
 ## 验收标准
@@ -44,13 +48,15 @@ node scripts/sfx-check.mjs examples/sfx.json out/sfx.wav
 ## v2.2 实测
 
 - 音阶示例（20 音）：中位 0.12c、最大 0.38c，PASS。
-- BGM 循环示例（8 小节 / 22.3 秒，39 音，旋律 + 低音 + 和声层）：中位 0.06c、最大 0.46c，PASS。
-- 混音复核（同一 BGM 的交付 WAV）：中位 0.30c、最大 2.34c，PASS。
+- BGM 循环示例（8 小节 / 22.3 秒，103 音，旋律 + 低音 + 和声 + 琶音）：独奏中位 0.04c / 最大 8.21c，混音中位 0.03c / 最大 5.13c，PASS。
 - 和弦单轨（`D4+F#4+A4` / `G4+B4+D5`）：独奏 6 音最大 0.21c；混音最大 0.96c，PASS。
 - `pitch.mjs`：`freq` / `scale` / `chord` / `transpose` / `cents` 均按 12-TET 计算。
 - 调号拼写：F 大调输出 `Bb4`，F# 大调输出 `E#5`。
 - `loopBars`：8 小节直接输出 21.333 s 循环，接缝级差 0.0072，小于文件内部最大级差 0.102。
 - 音效示例（点击 / 扫频 / 冲击）：峰值 0.53 / 0.40 / 0.60，起音 0–1 ms，重心 11608 / 398 / 1184 Hz，全部 PASS。
+- 音色分层对照：120–500 Hz 浑浊区从旧版 55% 降到 48%（BGM）/ 41%（layered），1 kHz 以上从 6% 升到 15% / 11%，重心从 419 Hz 升到 778 / 559 Hz，立体声宽度从 0 到 0.10 / 0.16。
+- 分层版 layered（101 音）：独奏中位 0.04c / 最大 8.21c；混音中位 0.30c / 最大 6.64c，PASS。
+- 两个新示例的 `mix-check` 都 PASS；旧的单声道测试混音仍然 FAIL（55% 浑浊、重心 419 Hz）。
 
 ## 边界
 
@@ -67,6 +73,7 @@ references/
   pitch-system.md        基准音级：12-TET、音名、音分、音阶、和弦
   composition.md         从音级到曲子：和声、旋律、节奏、BGM 结构
   synthesis.md           参数化发声与 preset
+  （另见 score-format 的 pan / highpass / lowpass）
   sfx.md                 音效设计与验收
   pitch.md              音频音准验收方法
   score-format.md        谱面 JSON 格式
@@ -76,6 +83,7 @@ scripts/
   pitch-check.mjs        逐音音准检查
   loop.mjs               循环折返
   sfx-check.mjs          音效验收（时长/峰值/起音/重心）
+  mix-check.mjs          混音体检（频段/重心/crest/宽度）
 examples/
-  scale.json, bgm-loop.json, sfx.json
+  scale.json, bgm-loop.json, sfx.json, layered.json
 ```

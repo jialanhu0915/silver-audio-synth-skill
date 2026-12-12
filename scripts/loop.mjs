@@ -11,43 +11,56 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export function readWav(file) {
+export function readWavChannels(file) {
   const buf = fs.readFileSync(file);
   if (buf.toString('ascii', 0, 4) !== 'RIFF') throw new Error('不是 WAV: ' + file);
   const channels = buf.readUInt16LE(22);
-  if (channels !== 1) throw new Error('只支持单声道 WAV（当前 ' + channels + ' 声道）');
   const sr = buf.readUInt32LE(24);
-  const frames = Math.floor(buf.readUInt32LE(40) / 2);
-  const data = new Float32Array(frames);
-  for (let i = 0; i < frames; i++) data[i] = buf.readInt16LE(44 + i * 2) / 32768;
-  return { data, sr };
+  const frames = Math.floor(buf.readUInt32LE(40) / 2 / channels);
+  const data = [];
+  for (let c = 0; c < channels; c++) data.push(new Float32Array(frames));
+  for (let i = 0; i < frames; i++) {
+    for (let c = 0; c < channels; c++) {
+      data[c][i] = buf.readInt16LE(44 + (i * channels + c) * 2) / 32768;
+    }
+  }
+  return { channels: data, sr };
 }
 
-export function writeWav(file, samples, sr) {
-  const pcm = Buffer.alloc(samples.length * 2);
-  for (let i = 0; i < samples.length; i++) {
-    pcm.writeInt16LE(Math.max(-32768, Math.min(32767, Math.round(samples[i] * 32767))), i * 2);
+export function writeWavChannels(file, channels, sr) {
+  const ch = channels.length;
+  const frames = channels[0].length;
+  const pcm = Buffer.alloc(frames * ch * 2);
+  for (let i = 0; i < frames; i++) {
+    for (let c = 0; c < ch; c++) {
+      const v = Math.max(-32768, Math.min(32767, Math.round(channels[c][i] * 32767)));
+      pcm.writeInt16LE(v, (i * ch + c) * 2);
+    }
   }
   const header = Buffer.alloc(44);
   header.write('RIFF', 0);
-  header.writeUInt32LE(36 + samples.length * 2, 4);
+  header.writeUInt32LE(36 + pcm.length, 4);
   header.write('WAVE', 8);
   header.write('fmt ', 12);
   header.writeUInt32LE(16, 16);
   header.writeUInt16LE(1, 20);
-  header.writeUInt16LE(1, 22);
+  header.writeUInt16LE(ch, 22);
   header.writeUInt32LE(sr, 24);
-  header.writeUInt32LE(sr * 2, 28);
-  header.writeUInt16LE(2, 32);
+  header.writeUInt32LE(sr * ch * 2, 28);
+  header.writeUInt16LE(ch * 2, 32);
   header.writeUInt16LE(16, 34);
   header.write('data', 36);
-  header.writeUInt32LE(samples.length * 2, 40);
+  header.writeUInt32LE(pcm.length, 40);
   const resolved = path.resolve(file);
   fs.mkdirSync(path.dirname(resolved), { recursive: true });
   fs.writeFileSync(resolved, Buffer.concat([header, pcm]));
 }
 
-export function foldLoop(data, sr, loopSeconds) {
+export function writeWav(file, samples, sr) {
+  writeWavChannels(file, [samples], sr);
+}
+
+export function foldLoopSingle(data, sr, loopSeconds) {
   const loopN = Math.round(loopSeconds * sr);
   if (loopN <= 0 || loopN >= data.length) {
     throw new Error('循环长度必须在 0 和文件时长之间：' + (data.length / sr).toFixed(2) + ' s');
@@ -70,6 +83,10 @@ export function foldLoop(data, sr, loopSeconds) {
   return { samples: out, tailLen, seam, maxStep };
 }
 
+export function foldLoop(data, sr, loopSeconds) {
+  return foldLoopSingle(data, sr, loopSeconds);
+}
+
 const [inPath, outPath, secArg] = process.argv.slice(2);
 const isMain = process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1]);
 
@@ -78,10 +95,11 @@ if (isMain) {
     console.error('用法: node scripts/loop.mjs <in.wav> <out.wav> <循环秒数>');
     process.exit(2);
   }
-  const { data, sr } = readWav(inPath);
-  const { samples, tailLen, seam, maxStep } = foldLoop(data, sr, Number(secArg));
-  writeWav(path.resolve(outPath), samples, sr);
-  console.log('循环体 ' + (samples.length / sr).toFixed(3) + ' s · 折回尾音 ' + (tailLen / sr).toFixed(3) + ' s');
-  console.log('接缝级差 ' + seam.toFixed(5) + ' · 文件内部最大级差 ' + maxStep.toFixed(5) + (seam <= maxStep ? '（接缝不突出）' : '（接缝偏大，检查尾音）'));
+  const { channels, sr } = readWavChannels(inPath);
+  const folded = channels.map((c) => foldLoopSingle(c, sr, Number(secArg)));
+  writeWavChannels(path.resolve(outPath), folded.map((f) => f.samples), sr);
+  const f0 = folded[0];
+  console.log('循环体 ' + (f0.samples.length / sr).toFixed(3) + ' s · 折回尾音 ' + (f0.tailLen / sr).toFixed(3) + ' s');
+  console.log('接缝级差 ' + f0.seam.toFixed(5) + ' · 文件内部最大级差 ' + f0.maxStep.toFixed(5) + (f0.seam <= f0.maxStep ? '（接缝不突出）' : '（接缝偏大，检查尾音）'));
   console.log('已写入 ' + outPath);
 }

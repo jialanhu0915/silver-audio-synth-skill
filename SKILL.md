@@ -11,7 +11,7 @@ description: 'Use when asked to generate audio with accurate pitch — BGM, game
 
 1. **基准音级层**：`scripts/pitch.mjs`。十二平均律、音名 ↔ 频率、音分、音阶、和弦、移调。所有发声的输入都从这里来。
 2. **组织层**：`references/composition.md`。调性、和弦进行、旋律、节奏、BGM 循环结构，最终写成谱面 JSON。
-3. **声音层**：`scripts/synth.mjs` + `references/synthesis.md`。参数化 preset 渲染；`piano` 是参考 preset，`tone` 是通用音色。
+3. **声音层**：`scripts/synth.mjs` + `references/synthesis.md`。参数化 preset（`piano` / `tone` / `bass` / `pad` / `pluck`），每轨可加 `pan` / `highpass` / `lowpass`，输出立体声。
 4. **音效层**（可选）：`sfx` 数组 + `references/sfx.md`。噪声、扫频、冲击，没有稳定音高，用 `sfx-check.mjs` 验收。
 
 ## 工作流
@@ -21,8 +21,9 @@ description: 'Use when asked to generate audio with accurate pitch — BGM, game
 3. **写谱面**：按 `references/score-format.md` 写 JSON（旋律、低音、和声分层）。
 4. **渲染**：`node scripts/synth.mjs <score.json> <out.wav>`
 5. **验音准**：先 `node scripts/pitch-check.mjs --score <score.json>`（逐音），再 `--wav <交付.wav>` 复核混音；都必须 PASS。
-6. **循环**（可选）：谱面写 `"loopBars": 8` 直接输出循环长度；或 `node scripts/loop.mjs <in.wav> <out.wav> <循环秒数>`。
-7. **交付**：WAV + 调性 / BPM / 音准统计 + “音色是合成的”这一边界。
+6. **混音体检**：`node scripts/mix-check.mjs <交付.wav>`，看频段占比、重心、crest、立体声宽度。
+7. **循环**（可选）：谱面写 `"loopBars": 8` 直接输出循环长度；或 `node scripts/loop.mjs <in.wav> <out.wav> <循环秒数>`。
+8. **交付**：WAV + 调性 / BPM / 音准统计 + “音色是合成的”这一边界。
 
 音效单独交付时：`node scripts/sfx-check.mjs <score.json> <out.wav>`，不跑音准检查。
 
@@ -33,7 +34,7 @@ description: 'Use when asked to generate audio with accurate pitch — BGM, game
 - 以 PASS/FAIL 为准，不用“听起来差不多”代替测量。
 - 音色是合成器风格，不要声称等同真实乐器。
 - 旋律自己写或来自公有领域；不凭空编造“某首曲子的官方谱”。
-- 无音高的音效（噪声、扫频）不在本版范围。
+- 音效没有稳定音高，用 `sfx-check` 验收，不套用音分阈值。
 
 ## 命令
 
@@ -44,6 +45,7 @@ node scripts/pitch.mjs chord D maj7
 node scripts/synth.mjs examples/scale.json out/scale.wav
 node scripts/pitch-check.mjs --score examples/scale.json
 node scripts/pitch-check.mjs --score examples/bgm-loop.json --wav out/bgm.wav
+node scripts/mix-check.mjs out/bgm.wav
 node scripts/loop.mjs out/bgm.wav out/bgm-loop.wav 21.33
 node scripts/sfx-check.mjs examples/sfx.json out/sfx.wav
 ```
@@ -52,6 +54,7 @@ node scripts/sfx-check.mjs examples/sfx.json out/sfx.wav
 
 - [ ] 谱面能解析，渲染无报错
 - [ ] pitch-check 输出 PASS
+- [ ] mix-check 输出 PASS（不糊、不闷、不削波）
 - [ ] 每轨每小节拍数对齐（同一轨内无重叠音符）
 - [ ] 循环结尾能接回开头：末小节停在 V/I，长尾音截断或折返
 - [ ] 交付说明写清楚调性、BPM、音准统计和“合成音色”的边界

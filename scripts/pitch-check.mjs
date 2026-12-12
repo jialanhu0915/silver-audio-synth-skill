@@ -91,7 +91,7 @@ function hpsF0(seg, nominal) {
   const { mag, binHz } = seg;
   let best = -Infinity;
   let bestF = nominal;
-  for (let f = nominal * Math.pow(2, -100 / 1200); f <= nominal * Math.pow(2, 100 / 1200); f *= Math.pow(2, 0.5 / 1200)) {
+  for (let f = nominal * Math.pow(2, -45 / 1200); f <= nominal * Math.pow(2, 45 / 1200); f *= Math.pow(2, 0.5 / 1200)) {
     let score = 0;
     let used = 0;
     for (let k = 1; k <= 10; k++) {
