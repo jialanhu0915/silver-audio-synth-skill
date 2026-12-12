@@ -50,3 +50,16 @@
 - `loopBars`：循环小节数；`synth.mjs` 渲染后会按这个长度折回尾音，输出正好是循环长度。
 - `beatsPerBar`：每小节拍数，默认 4。
 - 不用 `loopBars` 时输出是「音乐长度 + 1 秒尾音」，循环需要再用 `loop.mjs` 折返。
+
+## 音效
+
+```json
+{ "sfx": [
+  { "type": "noise", "at": 0.0, "duration": 0.25, "gain": 0.5, "color": "bright" },
+  { "type": "sweep", "at": 0.6, "duration": 0.45, "gain": 0.4, "from": 300, "to": 2500 },
+  { "type": "impact", "at": 1.4, "duration": 0.7, "gain": 0.55 }
+] }
+```
+
+- `at` 单位秒，`duration` 单位秒；可以和 `tracks` 同时存在。
+- 音效不参与音准检查，用 `sfx-check.mjs` 验收（时长/峰值/起音/频谱重心）。

@@ -1,0 +1,8 @@
+{
+  "title": "UI 音效示例：点击 / 扫频 / 冲击",
+  "sfx": [
+    { "type": "noise", "at": 0.0, "duration": 0.25, "gain": 0.5, "color": "bright" },
+    { "type": "sweep", "at": 0.6, "duration": 0.45, "gain": 0.4, "from": 300, "to": 2500 },
+    { "type": "impact", "at": 1.4, "duration": 0.7, "gain": 0.55 }
+  ]
+}

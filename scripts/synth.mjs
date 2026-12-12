@@ -133,6 +133,62 @@ function renderToneNote(out, sr, startSec, midi, gain, seconds) {
   }
 }
 
+function renderNoiseSfx(out, sr, at, dur, gain, color) {
+  const start = Math.round(at * sr);
+  const n = Math.round(dur * sr);
+  const cutoff = color === 'dark' ? 800 : 2000;
+  const alpha = 1 - Math.exp((-2 * Math.PI * cutoff) / sr);
+  let lp = 0;
+  let seed = 0x1a2b3c4d;
+  for (let i = 0; i < n; i++) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    const white = (seed / 4294967296) * 2 - 1;
+    lp += alpha * (white - lp);
+    const v = color === 'dark' ? lp : white - lp;
+    const t = i / sr;
+    const env = Math.min(1, t / 0.004) * Math.exp(-t / (dur * 0.35));
+    const fade = Math.min(1, (n - i) / (0.005 * sr));
+    const idx = start + i;
+    if (idx >= 0 && idx < out.length) out[idx] += v * env * fade * gain;
+  }
+}
+
+function renderSweepSfx(out, sr, at, dur, gain, from, to) {
+  const start = Math.round(at * sr);
+  const n = Math.round(dur * sr);
+  let phase = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / sr;
+    const f = from * Math.pow(to / from, t / dur);
+    phase += (2 * Math.PI * f) / sr;
+    const env = Math.min(1, t / 0.005) * Math.min(1, (dur - t) / 0.03);
+    const idx = start + i;
+    if (env > 0 && idx >= 0 && idx < out.length) out[idx] += Math.sin(phase) * env * gain;
+  }
+}
+
+function renderImpactSfx(out, sr, at, dur, gain) {
+  const start = Math.round(at * sr);
+  const n = Math.round(dur * sr);
+  let phase = 0;
+  let lp = 0;
+  let seed = 0x51ed270b;
+  const alpha = 1 - Math.exp((-2 * Math.PI * 500) / sr);
+  for (let i = 0; i < n; i++) {
+    const t = i / sr;
+    const f = 45 + 90 * Math.exp(-t * 6);
+    phase += (2 * Math.PI * f) / sr;
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    const white = (seed / 4294967296) * 2 - 1;
+    lp += alpha * (white - lp);
+    const burst = lp * Math.exp(-t / 0.025) * 0.8;
+    const env = Math.exp(-t / (dur * 0.28));
+    const fade = Math.min(1, (n - i) / (0.008 * sr));
+    const idx = start + i;
+    if (idx >= 0 && idx < out.length) out[idx] += (Math.sin(phase) * env + burst) * fade * gain;
+  }
+}
+
 export function renderScore(score, sr = SR) {
   const bpm = score.bpm || 100;
   const spb = 60 / bpm;
@@ -143,7 +199,10 @@ export function renderScore(score, sr = SR) {
     for (const [, dur] of track.notes) beats += Number(dur);
     totalBeats = Math.max(totalBeats, beats);
   }
-  const seconds = totalBeats * spb + 1.0;
+  let seconds = totalBeats * spb + 1.0;
+  for (const e of score.sfx || []) {
+    seconds = Math.max(seconds, Number(e.at || 0) + Number(e.duration || 0.3) + 0.2);
+  }
   const out = new Float32Array(Math.ceil(seconds * sr));
   for (const track of tracks) {
     const gain = track.gain == null ? 0.5 : Number(track.gain);
@@ -161,6 +220,16 @@ export function renderScore(score, sr = SR) {
       }
       beat += Number(dur);
     }
+  }
+  for (const e of score.sfx || []) {
+    const at = Number(e.at || 0);
+    const dur = Number(e.duration || 0.3);
+    const gain = e.gain == null ? 0.5 : Number(e.gain);
+    const type = e.type || 'noise';
+    if (type === 'noise') renderNoiseSfx(out, sr, at, dur, gain, e.color || 'bright');
+    else if (type === 'sweep') renderSweepSfx(out, sr, at, dur, gain, Number(e.from || 200), Number(e.to || 2000));
+    else if (type === 'impact') renderImpactSfx(out, sr, at, dur, gain);
+    else throw new Error('未知音效类型: ' + type);
   }
   let peak = 0;
   for (let i = 0; i < out.length; i++) peak = Math.max(peak, Math.abs(out[i]));

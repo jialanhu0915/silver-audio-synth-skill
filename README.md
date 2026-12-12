@@ -1,6 +1,6 @@
 # silver-audio-synth-skill
 
-教 AI 写出音高准确的音频：先建立**基准音级**，再组织成 BGM / 旋律，最后才合成发声。v2.2。
+教 AI 写出音高准确的音频：先建立**基准音级**，再组织成 BGM / 旋律，最后才合成发声；音效单独走时长/频谱验收。v2.3。
 
 钢琴只是校准用的参考音色，不是目标；产出可以是 BGM、游戏配乐、提示音。
 
@@ -11,6 +11,7 @@
 | 基准音级 | 十二平均律、音名 ↔ 频率、音分、音阶、和弦、移调 | `scripts/pitch.mjs` |
 | 组织 | 调性、和弦进行、旋律、节奏、BGM 循环 | `references/composition.md` |
 | 声音 | 参数化 preset 合成（`piano` 参考音色、`tone` 通用音色） | `scripts/synth.mjs` |
+| 音效 | 噪声 / 扫频 / 冲击（无稳定音高） | `scripts/sfx-check.mjs` |
 
 ## 快速开始
 
@@ -24,6 +25,9 @@ node scripts/synth.mjs examples/bgm-loop.json out/bgm.wav
 node scripts/pitch-check.mjs --score examples/bgm-loop.json
 node scripts/pitch-check.mjs --score examples/bgm-loop.json --wav out/bgm.wav
 node scripts/loop.mjs out/bgm.wav out/bgm-loop.wav 21.33
+
+node scripts/synth.mjs examples/sfx.json out/sfx.wav
+node scripts/sfx-check.mjs examples/sfx.json out/sfx.wav
 ```
 
 ## 验收标准
@@ -46,13 +50,14 @@ node scripts/loop.mjs out/bgm.wav out/bgm-loop.wav 21.33
 - `pitch.mjs`：`freq` / `scale` / `chord` / `transpose` / `cents` 均按 12-TET 计算。
 - 调号拼写：F 大调输出 `Bb4`，F# 大调输出 `E#5`。
 - `loopBars`：8 小节直接输出 21.333 s 循环，接缝级差 0.0072，小于文件内部最大级差 0.102。
+- 音效示例（点击 / 扫频 / 冲击）：峰值 0.53 / 0.40 / 0.60，起音 0–1 ms，重心 11608 / 398 / 1184 Hz，全部 PASS。
 
 ## 边界
 
 - 参数化合成，不是真实乐器采样，不能声称等同原声乐器。
-- 无音高的噪声、扫频、冲击类音效不在本版范围。
 - 旋律需自己写或来自公有领域；不内置受版权保护的谱。
 - 和弦用 `+` 写在一个事件里，检查时逐个音测；颤音、强噪声不适用本方法。
+- 音效是合成的，不是采样；不做混响和 3D 空间化。
 
 ## 结构
 
@@ -62,6 +67,7 @@ references/
   pitch-system.md        基准音级：12-TET、音名、音分、音阶、和弦
   composition.md         从音级到曲子：和声、旋律、节奏、BGM 结构
   synthesis.md           参数化发声与 preset
+  sfx.md                 音效设计与验收
   pitch.md              音频音准验收方法
   score-format.md        谱面 JSON 格式
 scripts/
@@ -69,6 +75,7 @@ scripts/
   synth.mjs              谱面 → WAV
   pitch-check.mjs        逐音音准检查
   loop.mjs               循环折返
+  sfx-check.mjs          音效验收（时长/峰值/起音/重心）
 examples/
-  scale.json, bgm-loop.json
+  scale.json, bgm-loop.json, sfx.json
 ```
