@@ -13,7 +13,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { renderScore } from './synth.mjs';
+import { renderScore, PRESETS } from './synth.mjs';
 
 const BASE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 
@@ -227,6 +227,8 @@ if (args[0] === '--score') {
 
   for (const track of score.tracks || []) {
     if (track.pitchCheck === false) continue;
+    const preset = PRESETS[track.instrument || 'piano'];
+    if (preset && preset.pitchCheck === false) continue;
     const gain = track.gain == null ? 0.5 : Number(track.gain);
     const instrument = track.instrument || 'piano';
     let beat = 0;

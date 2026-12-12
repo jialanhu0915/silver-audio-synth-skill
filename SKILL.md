@@ -11,7 +11,7 @@ description: 'Use when asked to generate audio with accurate pitch — BGM, game
 
 1. **基准音级层**：`scripts/pitch.mjs`。十二平均律、音名 ↔ 频率、音分、音阶、和弦、移调。所有发声的输入都从这里来。
 2. **组织层**：`references/composition.md`。调性、和弦进行、旋律、节奏、BGM 循环结构，最终写成谱面 JSON。
-3. **声音层**：`scripts/synth.mjs` + `references/synthesis.md`。参数化 preset（`piano` / `tone` / `bass` / `pad` / `pluck` / `strings` / `brass` / `flute` / `clarinet` / `timpani`），每轨可加 `pan` / `highpass` / `lowpass`，输出立体声。
+3. **声音层**：`scripts/synth.mjs` + `presets/instruments.json` + `references/synthesis.md`。乐器是数据（struck / sustain / membrane 三种渲染器驱动的参数集），加乐器改数据、不改代码；每轨可加 `pan` / `highpass` / `lowpass`，输出立体声。
 4. **音效层**（可选）：`sfx` 数组 + `references/sfx.md`。噪声、扫频、冲击，没有稳定音高，用 `sfx-check.mjs` 验收。
 
 配器（谁负责低音、谁负责旋律、音区怎么分）见 `references/orchestration.md`。

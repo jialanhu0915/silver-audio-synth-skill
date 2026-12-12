@@ -10,7 +10,7 @@
 |---|---|---|
 | 基准音级 | 十二平均律、音名 ↔ 频率、音分、音阶、和弦、移调 | `scripts/pitch.mjs` |
 | 组织 | 调性、和弦进行、旋律、节奏、BGM 循环 | `references/composition.md` |
-| 声音 | 参数化 preset（钢琴 / 合成器 / 弦乐 / 铜管 / 木管 / 定音鼓） | `scripts/synth.mjs` |
+| 声音 | 参数化 preset（struck / sustain / membrane 三种渲染器，乐器是数据） | `scripts/synth.mjs` + `presets/instruments.json` |
 | 配器 | 音区、角色、家族分工 | `references/orchestration.md` |
 | 音效 | 噪声 / 扫频 / 冲击（无稳定音高） | `scripts/sfx-check.mjs` |
 | 混音 | 频段分工、声像、立体声、混音体检 | `scripts/mix-check.mjs` |
@@ -91,4 +91,6 @@ scripts/
   mix-check.mjs          混音体检（频段/重心/crest/宽度）
 examples/
   scale.json, bgm-loop.json, sfx.json, layered.json, orchestra.json
+presets/
+  instruments.json       乐器参数表：加乐器改这里，不改代码
 ```

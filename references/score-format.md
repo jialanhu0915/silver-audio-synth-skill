@@ -18,7 +18,7 @@
 | `title` | 可选，曲名 |
 | `bpm` | 每分钟拍数，四分音符 = 1 拍 |
 | `tracks[]` | 音轨数组 |
-| `tracks[].instrument` | `piano` / `tone` / `bass` / `pad` / `pluck` / `strings` / `brass` / `flute` / `clarinet` / `timpani` |
+| `tracks[].instrument` | `presets/instruments.json` 里的 preset 名（现有 piano / strings / flute 等，都是示例，可以自己加） |
 | `tracks[].gain` | 0–1，默认 0.5 |
 | `tracks[].notes` | `[音名, 拍数]` 或 `["R", 拍数]` 表示休止 |
 | `tracks[].pitchCheck` | 设 `false` 时跳过音准检查（打击乐用） |
