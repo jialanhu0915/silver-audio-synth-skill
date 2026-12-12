@@ -13,6 +13,7 @@
  *   - impact：频谱重心 ≤ 1500 Hz
  */
 import fs from 'node:fs';
+import { renderScore } from './synth.mjs';
 
 function readWav(file) {
   const buf = fs.readFileSync(file);
@@ -145,21 +146,25 @@ for (const e of events) {
   const type = e.type || 'noise';
   const at = Number(e.at || 0);
   const dur = Number(e.duration || 0.3);
-  const m = metrics(data, sr, at, dur);
+  // 单独渲染这个音效再测，避免被音乐/其他音效干扰；交付文件只核对“这一段有能量”。
+  const solo = renderScore({ sfx: [e] }, 44100);
+  const m = metrics(solo, 44100, at, dur);
+  const delivered = metrics(data, sr, at, dur);
   if (!m) {
     console.log('#' + index + ' ' + type + ' FAIL: 超出音频长度');
     allPass = false;
     continue;
   }
   const reasons = [];
+  if (!delivered || delivered.peak < 0.02) reasons.push('交付文件里没有这段');
   if (m.peak < 0.02) reasons.push('峰值过低');
-  if (m.peak > 0.99) reasons.push('削波');
+  if (delivered && delivered.peak > 0.99) reasons.push('削波');
   if (m.attackMs > 120) reasons.push('起音过慢');
 
   let extra = '';
   if (type === 'sweep') {
-    const startF = dominant(data, sr, Math.round((at + dur * 0.1) * sr), 2048);
-    const endF = dominant(data, sr, Math.round((at + dur * 0.8) * sr), 2048);
+    const startF = dominant(solo, 44100, Math.round((at + dur * 0.1) * 44100), 2048);
+    const endF = dominant(solo, 44100, Math.round((at + dur * 0.8) * 44100), 2048);
     extra = ' · 主频 ' + startF.toFixed(0) + '→' + endF.toFixed(0) + ' Hz';
     if (endF < startF * 1.4) reasons.push('扫频方向/幅度不足');
   } else if (type === 'impact') {

@@ -32,6 +32,8 @@ node scripts/synth.mjs examples/sfx.json out/sfx.wav
 node scripts/sfx-check.mjs examples/sfx.json out/sfx.wav
 ```
 
+检查时会把每个音效单独渲染后测量（避免音乐/其他音效干扰），再核对交付文件里这一段确实有能量（峰值 ≥ 0.02）。
+
 | 指标 | 条件 |
 |---|---|
 | 峰值 | 0.02–0.99（不削波） |
