@@ -1,0 +1,72 @@
+{
+  "title": "v2.5 乐器家族测试：D 小调 8 小节（弦乐 / 长笛 / 铜管 / 定音鼓）",
+  "bpm": 90,
+  "tracks": [
+    {
+      "instrument": "flute",
+      "gain": 0.45,
+      "highpass": 300,
+      "pan": 0.15,
+      "notes": [
+        ["D5", 1], ["F5", 1], ["E5", 2],
+        ["D5", 2], ["C5", 2],
+        ["Bb4", 1], ["D5", 1], ["F5", 2],
+        ["E5", 4],
+        ["G5", 1], ["F5", 1], ["E5", 2],
+        ["D5", 2], ["C5", 2],
+        ["A4", 1], ["C5", 1], ["E5", 2],
+        ["D5", 2], ["A4", 2]
+      ]
+    },
+    {
+      "instrument": "strings",
+      "gain": 0.4,
+      "highpass": 120,
+      "pan": -0.3,
+      "notes": [
+        ["D3", 8], ["Bb2", 8], ["G2", 8], ["A2", 8]
+      ]
+    },
+    {
+      "instrument": "strings",
+      "gain": 0.32,
+      "highpass": 150,
+      "pan": 0.1,
+      "notes": [
+        ["A3", 8], ["F3", 8], ["D3", 8], ["E3", 8]
+      ]
+    },
+    {
+      "instrument": "strings",
+      "gain": 0.3,
+      "highpass": 180,
+      "pan": 0.35,
+      "notes": [
+        ["F4", 8], ["D4", 8], ["Bb3", 8], ["C4", 8]
+      ]
+    },
+    {
+      "instrument": "brass",
+      "gain": 0.25,
+      "highpass": 200,
+      "pan": 0.2,
+      "notes": [
+        ["D4+A4", 1], ["R", 15],
+        ["G3+D4", 1], ["R", 7],
+        ["A3+E4", 1], ["R", 7]
+      ]
+    },
+    {
+      "instrument": "timpani",
+      "gain": 0.4,
+      "lowpass": 500,
+      "pan": 0,
+      "pitchCheck": false,
+      "notes": [
+        ["D2", 2], ["R", 14],
+        ["A2", 2], ["R", 6],
+        ["D2", 2], ["R", 6]
+      ]
+    }
+  ]
+}

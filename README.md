@@ -1,6 +1,6 @@
 # silver-audio-synth-skill
 
-教 AI 写出音高准确的音频：先建立**基准音级**，再组织成 BGM / 旋律，最后才合成发声；音色分层、混音和音效各有可测指标。v2.4。
+教 AI 写出音高准确的音频：先建立**基准音级**，再组织成 BGM / 旋律，最后才合成发声；音色分层、乐器家族、配器、混音和音效各有可测指标。v2.5。
 
 钢琴只是校准用的参考音色，不是目标；产出可以是 BGM、游戏配乐、提示音。
 
@@ -10,7 +10,8 @@
 |---|---|---|
 | 基准音级 | 十二平均律、音名 ↔ 频率、音分、音阶、和弦、移调 | `scripts/pitch.mjs` |
 | 组织 | 调性、和弦进行、旋律、节奏、BGM 循环 | `references/composition.md` |
-| 声音 | 参数化 preset 合成（`piano` 参考音色、`tone` 通用音色） | `scripts/synth.mjs` |
+| 声音 | 参数化 preset（钢琴 / 合成器 / 弦乐 / 铜管 / 木管 / 定音鼓） | `scripts/synth.mjs` |
+| 配器 | 音区、角色、家族分工 | `references/orchestration.md` |
 | 音效 | 噪声 / 扫频 / 冲击（无稳定音高） | `scripts/sfx-check.mjs` |
 | 混音 | 频段分工、声像、立体声、混音体检 | `scripts/mix-check.mjs` |
 
@@ -32,6 +33,8 @@ node scripts/sfx-check.mjs examples/sfx.json out/sfx.wav
 
 node scripts/synth.mjs examples/layered.json out/layered.wav
 node scripts/mix-check.mjs out/layered.wav
+
+node scripts/synth.mjs examples/orchestra.json out/orchestra.wav
 ```
 
 ## 验收标准
@@ -57,6 +60,7 @@ node scripts/mix-check.mjs out/layered.wav
 - 音色分层对照：120–500 Hz 浑浊区从旧版 55% 降到 48%（BGM）/ 41%（layered），1 kHz 以上从 6% 升到 15% / 11%，重心从 419 Hz 升到 778 / 559 Hz，立体声宽度从 0 到 0.10 / 0.16。
 - 分层版 layered（101 音）：独奏中位 0.04c / 最大 8.21c；混音中位 0.30c / 最大 6.64c，PASS。
 - 两个新示例的 `mix-check` 都 PASS；旧的单声道测试混音仍然 FAIL（55% 浑浊、重心 419 Hz）。
+- 乐器家族合奏（orchestra，37 音）：弦乐 + 长笛 + 铜管 + 定音鼓，独奏中位 0.76c / 最大 7.61c，混音中位 0.70c / 最大 8.62c，PASS；`mix-check` 也 PASS（重心 730 Hz）。
 
 ## 边界
 
@@ -73,6 +77,7 @@ references/
   pitch-system.md        基准音级：12-TET、音名、音分、音阶、和弦
   composition.md         从音级到曲子：和声、旋律、节奏、BGM 结构
   synthesis.md           参数化发声与 preset
+  orchestration.md       乐器家族、配器与音区分工
   （另见 score-format 的 pan / highpass / lowpass）
   sfx.md                 音效设计与验收
   pitch.md              音频音准验收方法
@@ -85,5 +90,5 @@ scripts/
   sfx-check.mjs          音效验收（时长/峰值/起音/重心）
   mix-check.mjs          混音体检（频段/重心/crest/宽度）
 examples/
-  scale.json, bgm-loop.json, sfx.json, layered.json
+  scale.json, bgm-loop.json, sfx.json, layered.json, orchestra.json
 ```

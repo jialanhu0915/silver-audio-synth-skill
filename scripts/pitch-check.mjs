@@ -226,6 +226,7 @@ if (args[0] === '--score') {
   if (wavPath) mix = readWav(wavPath);
 
   for (const track of score.tracks || []) {
+    if (track.pitchCheck === false) continue;
     const gain = track.gain == null ? 0.5 : Number(track.gain);
     const instrument = track.instrument || 'piano';
     let beat = 0;

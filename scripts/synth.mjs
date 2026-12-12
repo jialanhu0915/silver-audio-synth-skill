@@ -233,6 +233,144 @@ function renderPluckNote(out, sr, startSec, midi, gain) {
   }
 }
 
+function renderStringsNote(out, sr, startSec, midi, gain, seconds) {
+  const f0 = midiToFreq(midi);
+  const offset = Math.round(startSec * sr);
+  const total = Math.floor((seconds + 0.4) * sr);
+  const detunes = [-0.004, 0.004];
+  const harmCount = 9;
+  for (let s = 0; s < total; s++) {
+    const t = s / sr;
+    const attack = Math.min(1, t / 0.12);
+    const release = t > seconds ? Math.max(0, 1 - (t - seconds) / 0.35) : 1;
+    const env = attack * release * 0.8;
+    if (t > 0.2 && env <= 1e-4) break;
+    const modPhase = (f0 * 0.002 / 4) * (1 - Math.cos(2 * Math.PI * 4 * t));
+    let v = 0;
+    for (const det of detunes) {
+      for (let k = 1; k <= harmCount; k++) {
+        const f = f0 * (1 + det) * k;
+        if (f >= sr * 0.45) break;
+        const phase = k * (1 + det) * (2 * Math.PI * f0 * t + modPhase);
+        v += Math.sin(phase) / Math.pow(k, 1.05);
+      }
+    }
+    const idx = offset + s;
+    if (idx < out.length) out[idx] += v * env * gain * 0.055;
+  }
+}
+
+function renderBrassNote(out, sr, startSec, midi, gain, seconds) {
+  const f0 = midiToFreq(midi);
+  const offset = Math.round(startSec * sr);
+  const total = Math.floor((seconds + 0.25) * sr);
+  const harmCount = 10;
+  for (let s = 0; s < total; s++) {
+    const t = s / sr;
+    const attack = Math.min(1, t / 0.03);
+    const decay = t > 0.03 ? 0.75 + 0.25 * Math.exp(-(t - 0.03) / 0.15) : 1;
+    const release = t > seconds ? Math.max(0, 1 - (t - seconds) / 0.2) : 1;
+    const env = attack * decay * release;
+    if (t > 0.2 && env <= 1e-4) break;
+    const scoop = 1 + 0.01 * Math.exp(-t / 0.03);
+    let v = 0;
+    for (let k = 1; k <= harmCount; k++) {
+      const f = f0 * scoop * k;
+      if (f >= sr * 0.45) break;
+      const boost = k >= 2 && k <= 5 ? 1.35 : 1;
+      v += (boost * Math.sin(2 * Math.PI * f * t)) / Math.pow(k, 0.85);
+    }
+    const idx = offset + s;
+    if (idx < out.length) out[idx] += v * env * gain * 0.11;
+  }
+}
+
+function renderFluteNote(out, sr, startSec, midi, gain, seconds) {
+  const f0 = midiToFreq(midi);
+  const offset = Math.round(startSec * sr);
+  const total = Math.floor((seconds + 0.25) * sr);
+  const harmCount = 5;
+  const alpha = 1 - Math.exp((-2 * Math.PI * 2500) / sr);
+  let seed = 0x77aa33;
+  let lp = 0;
+  for (let s = 0; s < total; s++) {
+    const t = s / sr;
+    const attack = Math.min(1, t / 0.06);
+    const release = t > seconds ? Math.max(0, 1 - (t - seconds) / 0.2) : 1;
+    const env = attack * release;
+    if (t > 0.2 && env <= 1e-4) break;
+    const modPhase = (f0 * 0.002 / 4) * (1 - Math.cos(2 * Math.PI * 4 * t));
+    let v = 0;
+    for (let k = 1; k <= harmCount; k++) {
+      const f = f0 * k;
+      if (f >= sr * 0.45) break;
+      v += Math.sin(k * (2 * Math.PI * f0 * t + modPhase)) / Math.pow(k, 1.6);
+    }
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    const white = (seed / 4294967296) * 2 - 1;
+    lp += alpha * (white - lp);
+    const idx = offset + s;
+    if (idx < out.length) out[idx] += (v * 0.5 + lp * 0.12) * env * gain;
+  }
+}
+
+function renderClarinetNote(out, sr, startSec, midi, gain, seconds) {
+  const f0 = midiToFreq(midi);
+  const offset = Math.round(startSec * sr);
+  const total = Math.floor((seconds + 0.2) * sr);
+  const harmCount = 9;
+  for (let s = 0; s < total; s++) {
+    const t = s / sr;
+    const attack = Math.min(1, t / 0.03);
+    const release = t > seconds ? Math.max(0, 1 - (t - seconds) / 0.15) : 1;
+    const env = attack * release * 0.9;
+    if (t > 0.2 && env <= 1e-4) break;
+    let v = 0;
+    for (let k = 1; k <= harmCount; k++) {
+      const f = f0 * k;
+      if (f >= sr * 0.45) break;
+      const amp = k % 2 === 1 ? 1 / k : 0.1 / Math.pow(k, 1.5);
+      v += amp * Math.sin(2 * Math.PI * f * t);
+    }
+    const idx = offset + s;
+    if (idx < out.length) out[idx] += v * env * gain * 0.22;
+  }
+}
+
+function renderTimpaniNote(out, sr, startSec, midi, gain) {
+  const f0 = midiToFreq(midi);
+  const offset = Math.round(startSec * sr);
+  const total = Math.floor(1.8 * sr);
+  const ratios = [1, 1.59, 2.14, 2.3, 2.65];
+  const amps = [1, 0.6, 0.4, 0.22, 0.18];
+  for (let s = 0; s < total; s++) {
+    const t = s / sr;
+    const env = Math.min(1, t / 0.004) * Math.exp(-t / 0.55);
+    if (t > 0.02 && env < 1e-4) break;
+    let v = 0;
+    for (let i = 0; i < ratios.length; i++) {
+      const f = f0 * ratios[i];
+      if (f >= sr * 0.45) continue;
+      v += amps[i] * Math.sin(2 * Math.PI * f * t) * Math.exp(-t * (0.6 + i * 0.5));
+    }
+    const idx = offset + s;
+    if (idx < out.length) out[idx] += v * env * gain * 0.5;
+  }
+  const noiseLen = Math.floor(0.06 * sr);
+  let seed = 0x13579b;
+  let prev = 0;
+  for (let s = 0; s < noiseLen; s++) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    let n = (seed / 4294967296) * 2 - 1;
+    prev += 0.15 * (n - prev);
+    n = n - prev;
+    const t = s / sr;
+    const env = Math.min(1, t / 0.002) * Math.exp(-t / 0.02);
+    const idx = offset + s;
+    if (idx < out.length) out[idx] += n * env * gain * 0.25;
+  }
+}
+
 function renderNoiseSfx(buf, sr, at, dur, gain, color) {
   const start = Math.round(at * sr);
   const n = Math.round(dur * sr);
@@ -327,6 +465,11 @@ export function renderScore(score, sr = SR, opts = {}) {
           else if (instrument === 'bass') renderBassNote(buf, sr, start, midi, gain);
           else if (instrument === 'pad') renderPadNote(buf, sr, start, midi, gain, len);
           else if (instrument === 'pluck') renderPluckNote(buf, sr, start, midi, gain);
+          else if (instrument === 'strings') renderStringsNote(buf, sr, start, midi, gain, len);
+          else if (instrument === 'brass') renderBrassNote(buf, sr, start, midi, gain, len);
+          else if (instrument === 'flute') renderFluteNote(buf, sr, start, midi, gain, len);
+          else if (instrument === 'clarinet') renderClarinetNote(buf, sr, start, midi, gain, len);
+          else if (instrument === 'timpani') renderTimpaniNote(buf, sr, start, midi, gain);
           else renderToneNote(buf, sr, start, midi, gain, len);
         }
       }
