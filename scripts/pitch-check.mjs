@@ -3,7 +3,7 @@
  * pitch-check.mjs — 音准自检：渲染出来的每个音，实际基频和十二平均律差多少音分。
  *
  * 用法：
- *   node pitch-check.mjs --score <score.json> --wav <out.wav>
+ *   node pitch-check.mjs --score <score.json>
  *   node pitch-check.mjs <out.wav> <midi>
  *
  * 测量：HPS 初值 → 逐谐波找峰 → f_k = k·f0·√(1+B·k²) 联立拟合 → 音分误差。
@@ -21,12 +21,13 @@ const SYNTH = path.join(HERE, 'synth.mjs');
 const BASE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 
 function noteToMidi(name) {
-  const m = /^([A-Ga-g])([#b]?)(-?\d+)$/.exec(String(name).trim());
+  const m = /^([A-Ga-g])([#b]?)(-?\d*)$/.exec(String(name).trim());
   if (!m) throw new Error('无法识别的音名: ' + name);
   let semi = BASE[m[1].toUpperCase()];
   if (m[2] === '#') semi += 1;
   if (m[2] === 'b') semi -= 1;
-  return 12 * (Number(m[3]) + 1) + semi;
+  const octave = m[3] === '' ? 4 : Number(m[3]);
+  return 12 * (octave + 1) + semi;
 }
 
 function midiToFreq(midi) {

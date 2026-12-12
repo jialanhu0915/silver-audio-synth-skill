@@ -1,20 +1,28 @@
 # silver-audio-synth-skill
 
-把谱面 JSON 渲染成 WAV，并用可复现的测量保证音准正确的音频生成 skill。v1。
+教 AI 写出音高准确的音频：先建立**基准音级**，再组织成 BGM / 旋律，最后才合成发声。v2。
 
-## 能力
+钢琴只是校准用的参考音色，不是目标；产出可以是 BGM、游戏配乐、提示音。
 
-- **谱面**：JSON，音名 + 拍数，多轨，`piano`（模态钢琴）或 `tone`（简单谐波）。
-- **渲染**：零依赖 Node 18+，44.1 kHz / 16-bit / 单声道 WAV。
-- **验收**：`pitch-check` 逐音测音分误差，PASS 才算完成。
+## 三层
 
-音色允许是合成器风格，音高必须对。
+| 层 | 内容 | 入口 |
+|---|---|---|
+| 基准音级 | 十二平均律、音名 ↔ 频率、音分、音阶、和弦、移调 | `scripts/pitch.mjs` |
+| 组织 | 调性、和弦进行、旋律、节奏、BGM 循环 | `references/composition.md` |
+| 声音 | 参数化 preset 合成（`piano` 参考音色、`tone` 通用音色） | `scripts/synth.mjs` |
 
 ## 快速开始
 
 ```bash
-node scripts/synth.mjs examples/scale.json out/scale.wav
-node scripts/pitch-check.mjs --score examples/scale.json
+node scripts/pitch.mjs freq C4
+node scripts/pitch.mjs scale D major
+node scripts/pitch.mjs chord D maj7
+node scripts/pitch.mjs transpose C4 3
+
+node scripts/synth.mjs examples/bgm-loop.json out/bgm.wav
+node scripts/pitch-check.mjs --score examples/bgm-loop.json
+node scripts/loop.mjs out/bgm.wav out/bgm-loop.wav 21.33
 ```
 
 ## 验收标准
@@ -26,24 +34,37 @@ node scripts/pitch-check.mjs --score examples/scale.json
 | 最大误差 | ≤ 10c |
 | 失败数 | 0 |
 
-## v1 实测
+音高是门槛；音色可以换，音高不能错。
+
+## v2 实测
 
 - 音阶示例（20 音）：中位 0.12c、最大 0.38c，PASS。
-- 子 agent 只读本 skill 生成：小星星 66 音 PASS（中位 0.16c、最大 0.66c）；Summer 108 音 PASS（中位 0.11c、最大 0.56c）。
-- 合成器自检 30 音：中位 0.1c、最大 0.6c。
+- BGM 循环示例（8 小节 / 22.3 秒，39 音，旋律 + 低音 + 和声层）：中位 0.06c、最大 0.46c，PASS。
+- `pitch.mjs`：`freq` / `scale` / `chord` / `transpose` / `cents` 均按 12-TET 计算。
+- `loop.mjs`：22.33 s 渲染折成 21.333 s 循环，接缝级差 0.0072，小于文件内部最大级差 0.102。
 
 ## 边界
 
 - 参数化合成，不是真实乐器采样，不能声称等同原声乐器。
+- 无音高的噪声、扫频、冲击类音效不在本版范围。
 - 旋律需自己写或来自公有领域；不内置受版权保护的谱。
 - 只测单音；和弦、颤音、强噪声不适用本方法。
 
 ## 结构
 
 ```
-SKILL.md              工作流与硬规则
-references/           谱面格式、合成模型、音准验收
-scripts/synth.mjs     谱面 → WAV
-scripts/pitch-check.mjs  逐音音准检查
-examples/scale.json   最小示例
+SKILL.md                 三层定位、工作流、硬规则
+references/
+  pitch-system.md        基准音级：12-TET、音名、音分、音阶、和弦
+  composition.md         从音级到曲子：和声、旋律、节奏、BGM 结构
+  synthesis.md           参数化发声与 preset
+  pitch.md              音频音准验收方法
+  score-format.md        谱面 JSON 格式
+scripts/
+  pitch.mjs              音级计算
+  synth.mjs              谱面 → WAV
+  pitch-check.mjs        逐音音准检查
+  loop.mjs               循环折返
+examples/
+  scale.json, bgm-loop.json
 ```

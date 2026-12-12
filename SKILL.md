@@ -1,44 +1,52 @@
 ---
 name: silver-audio-synth-skill
-description: 'Use when asked to compose or generate music/audio from a score, synthesize instrument-like tones, or verify the pitch accuracy of generated audio: write a JSON score, render a WAV with the included modal synth, and gate delivery on a measurable pitch check.'
+description: 'Use when asked to generate audio with accurate pitch — BGM, game audio, or synthesized instrument parts. Establish base pitch levels in 12-TET, build scales/chords/melodies on top, render a WAV with the included synth, and gate delivery on a measurable pitch check. The piano preset is only a reference timbre, not the goal.'
 ---
 
-# 程序化音乐：谱面 → 合成 → 音准验收
+# 音高正确的音频生成
 
-你负责把一个乐谱想法变成能听的 WAV，并且**用数字证明音准是对的**。音色允许是合成器风格；音高错了就是错的。
+核心不是“输出 WAV”，而是：**先写准基准音级，再基于音级组织音乐，最后才发声**。音频可以是 BGM、游戏配乐、提示音，不限于曲子。钢琴只是一个参考音色，不是标准。
+
+## 三层
+
+1. **基准音级层**：`scripts/pitch.mjs`。十二平均律、音名 ↔ 频率、音分、音阶、和弦、移调。所有发声的输入都从这里来。
+2. **组织层**：`references/composition.md`。调性、和弦进行、旋律、节奏、BGM 循环结构，最终写成谱面 JSON。
+3. **声音层**：`scripts/synth.mjs` + `references/synthesis.md`。参数化 preset 渲染；`piano` 是参考 preset，`tone` 是通用音色。
 
 ## 工作流
 
-1. **写谱面**：按 `references/score-format.md` 写 JSON。旋律一条轨、低音/和弦一条轨；BPM 和拍号自己定。
-2. **渲染**：`node scripts/synth.mjs <score.json> <out.wav>`
-3. **验音准**：`node scripts/pitch-check.mjs --score <score.json>`
-4. **看结果**：PASS 才交付；FAIL 就回到谱面或参数，不许跳过。
-5. **交付**：WAV + 一句说明（曲目、调性、BPM、音准统计、音色是合成的）。
+1. **定基准**：A4 = 440 Hz，选调性和音阶（`pitch.mjs scale`）。
+2. **算音级**：不常见或拿不准的音，用 `pitch.mjs freq` 算出来，不许手写频率。
+3. **写谱面**：按 `references/score-format.md` 写 JSON（旋律、低音、和声分层）。
+4. **渲染**：`node scripts/synth.mjs <score.json> <out.wav>`
+5. **验音准**：`node scripts/pitch-check.mjs --score <score.json>`，必须 PASS。
+6. **循环**（可选）：`node scripts/loop.mjs <in.wav> <out.wav> <循环秒数>`，把多出来的尾音折回开头。
+7. **交付**：WAV + 调性 / BPM / 音准统计 + “音色是合成的”这一边界。
 
 ## 硬规则
 
-- 音准是门槛：中位 ≤ 2c、95 分位 ≤ 5c、最大 ≤ 10c、失败 0，缺一条都不算通过。
-- 不要用「听起来差不多」代替测量；PASS/FAIL 以脚本输出为准。
-- 不要声称音色等于真实乐器；这是参数化合成，只能近似。
-- 旋律要自己写或从公有领域取；不要凭空编造“某首歌的官方谱”。
-- 同一条轨里音符首尾相接，时值用拍数（四分音符 = 1）。
+- 音高由 `pitch.mjs` 的公式推出，不靠感觉写 Hz。
+- 音准是门槛：中位 ≤ 2c、95 分位 ≤ 5c、最大 ≤ 10c、失败 0，缺一条不算通过。
+- 以 PASS/FAIL 为准，不用“听起来差不多”代替测量。
+- 音色是合成器风格，不要声称等同真实乐器。
+- 旋律自己写或来自公有领域；不凭空编造“某首曲子的官方谱”。
+- 无音高的音效（噪声、扫频）不在本版范围。
 
 ## 命令
 
 ```bash
+node scripts/pitch.mjs freq C4
+node scripts/pitch.mjs scale D major
+node scripts/pitch.mjs chord D maj7
 node scripts/synth.mjs examples/scale.json out/scale.wav
 node scripts/pitch-check.mjs --score examples/scale.json
+node scripts/loop.mjs out/bgm.wav out/bgm-loop.wav 21.33
 ```
-
-## 参考
-
-- `references/score-format.md`：谱面字段、音名、休止、多轨。
-- `references/synthesis.md`：音高公式、谐波、非谐性、包络、失谐、击弦噪声。
-- `references/pitch.md`：测量协议、阈值、常见失败原因。
 
 ## 验收清单
 
 - [ ] 谱面能解析，渲染无报错
 - [ ] pitch-check 输出 PASS
-- [ ] WAV 时长、音量合理（无削波）
-- [ ] 交付说明写清楚音准统计和“合成音色”的边界
+- [ ] 每轨每小节拍数对齐（同一轨内无重叠音符）
+- [ ] 循环结尾能接回开头：末小节停在 V/I，长尾音截断或折返
+- [ ] 交付说明写清楚调性、BPM、音准统计和“合成音色”的边界

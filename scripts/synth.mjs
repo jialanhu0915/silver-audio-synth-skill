@@ -14,12 +14,13 @@ const BASE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const SR = 44100;
 
 function noteToMidi(name) {
-  const m = /^([A-Ga-g])([#b]?)(-?\d+)$/.exec(String(name).trim());
+  const m = /^([A-Ga-g])([#b]?)(-?\d*)$/.exec(String(name).trim());
   if (!m) throw new Error('无法识别的音名: ' + name);
   let semi = BASE[m[1].toUpperCase()];
   if (m[2] === '#') semi += 1;
   if (m[2] === 'b') semi -= 1;
-  return 12 * (Number(m[3]) + 1) + semi;
+  const octave = m[3] === '' ? 4 : Number(m[3]);
+  return 12 * (octave + 1) + semi;
 }
 
 function midiToFreq(midi) {
@@ -192,5 +193,7 @@ if (!scorePath || !outPath) {
 }
 const score = JSON.parse(fs.readFileSync(scorePath, 'utf8'));
 const samples = renderScore(score, SR);
-writeWav(path.resolve(outPath), samples, SR);
+const resolvedOut = path.resolve(outPath);
+fs.mkdirSync(path.dirname(resolvedOut), { recursive: true });
+writeWav(resolvedOut, samples, SR);
 console.log('已渲染 ' + outPath + '：' + (samples.length / SR).toFixed(2) + ' 秒');
