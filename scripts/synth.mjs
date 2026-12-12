@@ -256,7 +256,7 @@ function renderStringsNote(out, sr, startSec, midi, gain, seconds) {
       }
     }
     const idx = offset + s;
-    if (idx < out.length) out[idx] += v * env * gain * 0.055;
+    if (idx < out.length) out[idx] += v * env * gain * 0.2;
   }
 }
 

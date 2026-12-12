@@ -60,7 +60,7 @@ node scripts/synth.mjs examples/orchestra.json out/orchestra.wav
 - 音色分层对照：120–500 Hz 浑浊区从旧版 55% 降到 48%（BGM）/ 41%（layered），1 kHz 以上从 6% 升到 15% / 11%，重心从 419 Hz 升到 778 / 559 Hz，立体声宽度从 0 到 0.10 / 0.16。
 - 分层版 layered（101 音）：独奏中位 0.04c / 最大 8.21c；混音中位 0.30c / 最大 6.64c，PASS。
 - 两个新示例的 `mix-check` 都 PASS；旧的单声道测试混音仍然 FAIL（55% 浑浊、重心 419 Hz）。
-- 乐器家族合奏（orchestra，37 音）：弦乐 + 长笛 + 铜管 + 定音鼓，独奏中位 0.76c / 最大 7.61c，混音中位 0.70c / 最大 8.62c，PASS；`mix-check` 也 PASS（重心 730 Hz）。
+- 乐器家族合奏（orchestra，113 音）：弦乐三层（低音二分音符 / 中音八分流动 / 高音对位）+ 长笛 + 铜管 + 定音鼓，独奏中位 1.16c / 最大 8.07c，混音中位 1.48c / 最大 9.69c，PASS；`mix-check` 也 PASS。
 
 ## 边界
 

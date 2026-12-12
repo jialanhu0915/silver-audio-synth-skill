@@ -236,13 +236,14 @@ if (args[0] === '--score') {
       for (const sub of splitEvent(name)) {
         const midi = noteToMidi(sub);
         const nominal = midiToFreq(midi);
+        const offsetSec = nominal < 160 ? 0.15 : 0.05;
         let r;
         if (mix) {
-          r = measure(mix.data, mix.sr, start + 0.05, nominal, start + len);
+          r = measure(mix.data, mix.sr, start + offsetSec, nominal, start + len);
         } else {
           const solo = { bpm: score.bpm || 100, tracks: [{ instrument, gain, notes: [[sub, dur]] }] };
           const data = renderScore(solo, 44100);
-          r = measure(data, 44100, 0.05, nominal, 0.05 + len);
+          r = measure(data, 44100, offsetSec, nominal, offsetSec + len);
         }
         r.name = sub;
         r.nominal = nominal;
