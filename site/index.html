@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Silver — 乐器实验室与四幕重奏</title>
+<meta name="description" content="Play four synthesized instruments in your browser. Compare original and rescored music, download scores and WAVs. Silver Audio Synth Skill.">
+<meta name="theme-color" content="#f6f4eb"><link rel="icon" href="data:,">
+<link rel="stylesheet" href="./site.css"><link rel="stylesheet" href="./keys.css"><link rel="stylesheet" href="./album.css">
+<script type="module" src="./main.js"></script></head>
+<body><header><div class="wrap bar"><a class="brand" href="#top"><i aria-hidden="true"></i>Silver<span> / AUDIO</span></a>
+<nav><a href="#works" data-en="Recordings">作品</a><a href="#lab" data-en="Play">演奏</a><a href="#method" data-en="Method">原理</a><a href="#start" data-en="Quick start">快速开始</a></nav>
+<button id="lang" type="button">EN</button><a class="git" href="https://github.com/jialanhu0915/silver-audio-synth-skill">GitHub ↗</a></div></header>
+<main id="top" class="wrap"><section class="hero">
+<div class="lead"><div class="eyebrow"><b></b> SILVER AUDIO SYNTH SKILL　/　V2.6</div>
+<h1 data-en="From math to music.">从数学到音乐。</h1>
+<p data-en="Play four instruments synthesized from acoustic measurements. No sample library, no plugins. Or hear the same score played by a different ensemble.">用真实录音测得的参数，在浏览器里合成四件乐器。无需采样库或插件。先听一段，再换一组乐器，听听同一份谱子的变化。</p>
+<div class="actions"><a class="primary" href="#works" id="listen" data-en="▶　Listen to the music">▶　听听作品</a><a href="#lab" data-en="Play the keys ↓">试弹乐器 ↓</a></div></div>
+<figure aria-hidden="true"><svg viewBox="0 0 500 340"><defs><clipPath id="circle"><circle cx="250" cy="166" r="155"/></clipPath></defs><circle cx="250" cy="166" r="155" fill="#153e38"/><g clip-path="url(#circle)" id="lines"></g><circle cx="250" cy="166" r="38" fill="#e85832"/><circle cx="250" cy="166" r="6" fill="#f6f4eb"/><path d="M20 166H95 M405 166H480" stroke="#153e38" stroke-width="1"/><text x="20" y="154">A4</text><text x="480" y="154" text-anchor="end">440 Hz</text></svg></figure></section>
+<section id="works" class="part"><div class="heading"><div><small>01　/　LISTEN</small><h2 data-en="Four acts, rescored">四幕 · 重奏</h2></div><p data-en="Same notes and tempo, different voices. Switch at the same point with matched playback loudness. WAV downloads retain the original levels.">音符和速度不变，换一组乐器演奏。播放时可在同一位置切换，试听响度已对齐，下载保留原始电平。</p></div><div id="album"></div></section>
+<section id="lab" class="part"><div class="heading"><div><small>02　/　PLAY</small><h2 data-en="Instrument lab">乐器实验室</h2></div><p data-en="These notes are generated on your device, not streamed recordings. Compare the fitted and classic voices.">这里的声音由你的设备实时计算，不是预录单音。切换拟合与传统音色，比较同一段旋律。</p></div><div id="keys"></div></section>
+<section id="method" class="part"><div class="heading"><div><small>03　/　METHOD</small><h2 data-en="Inside a note">一个音是怎么来的？</h2></div></div>
+<div class="steps"><article><em>01</em><h3 data-en="Measure">从录音中测量</h3><p data-en="Measure harmonics, attack and decay across 205 clips. Train on 120, set aside 73 for testing and range probes, exclude 12 uncertain labels.">从 205 条记录提取泛音、起音与衰减。120 条用于拟合，73 条留作验证和音域探测，排除 12 条不确定记录。</p></article>
+<article><em>02</em><h3 data-en="Synthesize">用参数重建音色</h3><p data-en="Four parameter sets total about 96 KB, excluding code. Oscillators calculate pitch from A4 = 440 Hz. The keyboard needs no recorded notes.">四组参数共约 96 KB，不含算法代码。振荡器按 A4 = 440 Hz 计算音高，键盘不需要加载录音。</p></article>
+<article><em>03</em><h3 data-en="Perform">让音符接起来</h3><p data-en="Shape the piano’s residual noise without filtering its harmonics. Join adjacent flute notes, then restart the breath after a rest.">钢琴只处理额外噪声，不滤掉琴弦泛音。长笛相邻单音接续，遇到休止再重新起奏。</p></article></div>
+<p class="fine" data-en="All 470 notes in the four new mixes passed the pitch check. Largest measured error: 4.34 cents. This measures tuning, not realism.">四首重奏混音共 470 个音通过音准检查，实测最大偏差 4.34 音分。音准数据不代表听感真实度。</p></section>
+<section id="start" class="part"><div class="heading"><div><small>04　/　MAKE</small><h2 data-en="Make it yours">从一份谱面开始</h2></div><p data-en="Use Node.js 18+ and Git, or open the cloned folder in a Skill-compatible assistant and ask it to follow SKILL.md. No package installation needed.">准备 Node.js 18+ 和 Git。也可以在支持 Skill 的助手中打开克隆后的项目，请它按 SKILL.md 创作。无需安装第三方包。</p></div>
+<div class="terminal"><button id="copy" data-en="Copy">复制</button><pre><code>git clone https://github.com/jialanhu0915/silver-audio-synth-skill.git
+cd silver-audio-synth-skill
+node scripts/synth.mjs examples/fitted.json fitted.wav
+node scripts/pitch-check.mjs --score examples/fitted.json --wav fitted.wav
+node scripts/mix-check.mjs fitted.wav</code></pre></div></section>
+<footer><span>Silver Audio Synth Skill　/　Apache-2.0</span><a href="https://github.com/jialanhu0915/silver-audio-synth-skill/blob/main/references/fitted.md" data-en="Fitting guide ↗">拟合指南 ↗</a><a href="https://theremin.music.uiowa.edu/MIS.html">Iowa MIS ↗</a></footer></main></body></html>

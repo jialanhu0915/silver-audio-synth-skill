@@ -1,0 +1,96 @@
+#keys {
+  --ink: #173b30;
+  --accent: #bd3c1d;
+  --paper: #fbf6ec;
+  --line: #ded4c3;
+  --muted: #53665b;
+  --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: clamp(14px, 2.6vw, 26px);
+  color: var(--ink);
+  font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+  background: radial-gradient(120% 110% at 0 0, #fffdf8 0%, var(--paper) 55%, #f3ebdb 100%);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: 0 30px 60px -40px rgba(23, 59, 48, .55), inset 0 1px 0 #fff;
+}
+#keys *, #keys *::before, #keys *::after { box-sizing: border-box; }
+#keys button { appearance: none; margin: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+#keys button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+#keys .kk-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+#keys .kk-group { display: flex; gap: 3px; padding: 4px; background: #fffdf8; border: 1px solid var(--line); border-radius: 999px; box-shadow: inset 0 1px 2px rgba(23, 59, 48, .04); }
+#keys .kk-kind, #keys .kk-mode { padding: 8px 14px; border-radius: 999px; font-size: 13px; color: var(--muted); letter-spacing: .02em; transition: background .18s, color .18s; }
+#keys .kk-kind:hover, #keys .kk-mode:hover { color: var(--ink); }
+#keys .kk-kind[aria-pressed="true"] { background: var(--ink); color: #fdf8ee; }
+#keys .kk-mode[aria-pressed="true"] { background: var(--accent); color: #fff8ee; }
+
+#keys .kk-presets { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 16px 0 12px; }
+#keys .kk-label { margin-right: 2px; font: 10px/1 var(--mono); letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
+#keys [data-preset] { padding: 7px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fffdf8; color: var(--ink); font-size: 12.5px; transition: border-color .18s, color .18s, background .18s; }
+#keys [data-preset]:hover { border-color: var(--accent); color: var(--accent); }
+#keys [data-preset][aria-pressed="true"] { border-color: var(--accent); background: #fdefe7; color: var(--accent); }
+
+#keys .kk-scope-wrap { position: relative; margin-bottom: 12px; overflow: hidden; background: #0e2b23; border-radius: 12px; box-shadow: inset 0 0 0 1px rgba(246, 238, 217, .08), inset 0 12px 24px rgba(0, 0, 0, .22); }
+#keys .kk-scope { display: block; width: 100%; height: clamp(70px, 9vw, 104px); }
+#keys .kk-live { position: absolute; top: 9px; left: 11px; font: 9px/1 var(--mono); letter-spacing: .2em; text-transform: uppercase; color: rgba(246, 238, 217, .55); pointer-events: none; }
+
+#keys .kk-keys { position: relative; display: flex; gap: 2px; height: clamp(120px, 17vw, 168px); touch-action: none; user-select: none; -webkit-user-select: none; }
+#keys .kk-key { position: relative; padding: 0; }
+#keys .kk-white {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 0 7px;
+  border: 1px solid var(--line);
+  border-top: 0;
+  border-radius: 0 0 7px 7px;
+  background: linear-gradient(180deg, #fffefa 0%, #fbf6ea 70%, #f2e9d7 100%);
+  box-shadow: 0 3px 0 #e4dac7, inset 0 -6px 12px rgba(23, 59, 48, .035);
+  font: 9px/1 var(--mono);
+  color: var(--muted);
+  transition: background .08s, box-shadow .08s, transform .08s;
+}
+#keys .kk-white:hover { background: linear-gradient(180deg, #fffefa, #f7eeda); }
+#keys .kk-white.is-down { background: linear-gradient(180deg, #fbe3d6, #f2bfa7); border-color: #e7a98f; box-shadow: 0 1px 0 #d8a288, inset 0 2px 8px rgba(226, 87, 45, .18); transform: translateY(2px); }
+#keys .kk-black {
+  position: absolute;
+  top: 0;
+  z-index: 2;
+  width: 4.3%;
+  height: 62%;
+  border-radius: 0 0 4px 4px;
+  background: linear-gradient(180deg, #2b4c40 0%, #173b30 60%, #102b22 100%);
+  box-shadow: 0 3px 2px rgba(13, 36, 29, .45), inset 0 -3px 0 var(--accent), inset 0 1px 0 rgba(255, 255, 255, .18);
+  transition: background .08s, box-shadow .08s, transform .08s;
+}
+#keys .kk-black:hover { background: linear-gradient(180deg, #356052, #1c4538 60%, #123027); }
+#keys .kk-black.is-down { background: linear-gradient(180deg, #e8683f, #c94a24); box-shadow: 0 1px 1px rgba(13, 36, 29, .4), inset 0 -2px 0 #8f3517; transform: translateY(2px); }
+
+#keys .kk-foot { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 14px; }
+#keys .kk-stop { padding: 9px 22px; border-radius: 999px; background: var(--accent); color: #fff9ef; font-size: 13px; font-weight: 600; letter-spacing: .06em; box-shadow: 0 10px 20px -12px rgba(226, 87, 45, .9); transition: background .18s, transform .18s; }
+#keys .kk-stop:hover { background: #c94a24; }
+#keys .kk-stop:active { transform: translateY(1px); }
+#keys .kk-hint { flex: 1; min-width: 190px; margin: 0; font: 10.5px/1.65 var(--mono); color: var(--muted); }
+
+@media (max-width: 560px) {
+  #keys { padding: 13px; }
+  #keys .kk-kind, #keys .kk-mode { padding: 7px 10px; font-size: 12px; }
+  #keys .kk-presets { gap: 6px; margin: 12px 0 10px; }
+  #keys [data-preset] { padding: 6px 9px; font-size: 11.5px; }
+  #keys .kk-keys { height: 118px; gap: 1px; }
+  #keys .kk-white { padding-bottom: 5px; font-size: 9px; }
+  #keys .kk-hint { flex-basis: 100%; min-width: 0; }
+}
+@media (max-width: 380px) {
+  #keys .kk-kind { padding: 9px 7px; font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #keys * { transition: none !important; }
+}
