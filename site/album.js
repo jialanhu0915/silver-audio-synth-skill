@@ -176,14 +176,40 @@ export function initAlbum(root, api) {
     startOffset = startAt;
     if (prev) retire(prev, 0.1);
   }
+  async function renderTrack(version) {
+    // Fetch a small score instead of waiting for an entire stereo file.
+    const response = await fetch(version.score);
+    if (!response.ok) throw new Error('Score HTTP ' + response.status);
+    const score = await response.json();
+    const worker = new Worker(new URL('./render-worker.js',import.meta.url),{type:'module'});
+    try {
+      const {left,right} = await new Promise((resolve,reject)=>{
+        worker.onmessage = e => resolve(e.data);
+        worker.onerror = reject;
+        worker.postMessage(score);
+      });
+      const audio = ctx.createBuffer(2,left.length,44100);
+      audio.copyToChannel(left,0);
+      audio.copyToChannel(right,1);
+      return audio;
+    } finally { worker.terminate(); }
+  }
   function bufferFor(a, v) {
     const path = a[v].wav;
     if (buffers.has(path)) return Promise.resolve(buffers.get(path));
     if (!loading.has(path)) {
       const p = (async () => {
-        const res = await fetch(path);
-        if (!res.ok) throw new Error('WAV ' + res.status + ': ' + path);
-        const buf = await ctx.decodeAudioData(await res.arrayBuffer());
+        let buf;
+        try {
+          buf = await renderTrack(a[v]);
+        } catch (err) {
+          console.warn('Worker unavailable; using stereo WAV',err);
+          const res = await fetch(path);
+          if (!res.ok) throw new Error('WAV ' + res.status + ': ' + path);
+          buf = await ctx.decodeAudioData(await res.arrayBuffer());
+        }
+        // Keep two recently played pairs, not all eight decoded WAVs on mobile.
+        if (buffers.size >= 4) buffers.delete(buffers.keys().next().value);
         buffers.set(path, buf);
         return buf;
       })();
@@ -213,6 +239,7 @@ export function initAlbum(root, api) {
       const start = pendingSeek ?? (offset >= a.duration - 0.05 ? 0 : offset);
       pendingSeek = null;
       begin(buf, start, 0.05);
+      bufferFor(a,v === 'original' ? 'reprise' : 'original').catch(()=>{});
       playing = true;
       offset = start;
       setStatus('');
@@ -271,7 +298,7 @@ export function initAlbum(root, api) {
     pendingSeek = at;
     renderPosition();
     if (switching) return;
-    const buf = buffers.get(a[version].wav);
+    const buf = layer?.src.buffer ?? buffers.get(a[version].wav);
     if (buf) {
       pendingSeek = null;
       begin(buf, at, 0.03);

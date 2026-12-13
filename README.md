@@ -16,7 +16,7 @@ node scripts/mix-check.mjs fitted.wav
 
 本仓库不分发参考录音。录音来源和拟合方法见[拟合乐器说明](references/fitted.md)，外部录音的使用遵循各来源的条款。
 
-展示站：`node site/build.mjs` 从正式合成器、参数和 `site/scores/` 生成 `out/pages/`，用静态 HTTP 服务预览该目录。键盘在浏览器内合成，作品按需加载。GitHub Actions 仅发布构建产物，不将 WAV 提交进 Git。
+展示站：`node site/build.mjs` 从正式合成器、参数和 `site/scores/` 生成 `out/pages/`，用静态 HTTP 服务预览该目录。键盘在浏览器内合成，作品按需加载谱面并在 Web Worker 中渲染。完整 WAV 用于下载和兼容回退。GitHub Actions 仅发布构建产物，不将 WAV 提交进 Git。
 
 教 AI 写出音高准确的音频：先建立**基准音级**，再组织成 BGM / 旋律，最后才合成发声；音色分层、乐器家族、配器、混音和音效各有可测指标。v2.6。
 

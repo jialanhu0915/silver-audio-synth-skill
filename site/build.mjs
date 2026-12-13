@@ -99,7 +99,7 @@ for(const v of versions)v.gain=10**((target-v.level)/20);
 fs.writeFileSync(out('acts.mjs'),`export default ${JSON.stringify(acts)};\n`);
 console.log('Playback target LUFS',target.toFixed(2));
 if (!process.argv.includes('--audio-only')) {
-  for (const name of ['index.html','site.css','main.js','keys.js','keys.css','album.js','album.css']) {
+  for (const name of ['index.html','site.css','main.js','keys.js','keys.css','album.js','album.css','render-worker.js']) {
     fs.copyFileSync(file(name),out(name));
   }
 }
