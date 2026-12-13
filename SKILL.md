@@ -11,16 +11,18 @@ description: 'Use when asked to generate audio with accurate pitch — BGM, game
 
 1. **基准音级层**：`scripts/pitch.mjs`。十二平均律、音名 ↔ 频率、音分、音阶、和弦、移调。所有发声的输入都从这里来。
 2. **组织层**：`references/composition.md`。调性、和弦进行、旋律、节奏、BGM 循环结构，最终写成谱面 JSON。
-3. **声音层**：`scripts/synth.mjs` + `presets/instruments.json` + `references/synthesis.md`。乐器是数据（struck / sustain / membrane 三种渲染器驱动的参数集），加乐器改数据、不改代码；每轨可加 `pan` / `highpass` / `lowpass`，输出立体声。
+3. **声音层**：`scripts/synth.mjs` + `presets/instruments.json` + `references/synthesis.md`。新谱要自然的钢琴、长笛、古典吉他、小提琴时，优先试 `fit-piano`、`fit-flute`、`fit-guitar`、`fit-violin`。旧谱保留原预设。拟合新乐器、力度和换气规则见 `references/fitted.md`；每轨可加 `pan` / `highpass` / `lowpass`，输出立体声。
 4. **音效层**（可选）：`sfx` 数组 + `references/sfx.md`。噪声、扫频、冲击，没有稳定音高，用 `sfx-check.mjs` 验收。
 
 配器（谁负责低音、谁负责旋律、音区怎么分）见 `references/orchestration.md`。
 
 ## 工作流
 
+**原创场景音乐**先读 `references/composition.md`。把场景里的动作、空间和情绪变化变成节奏、音区和段落选择。定一个能认出的短动机，安排它何时回来、回来时改变什么。先用主线和低音试写，再决定是否加声部。用户给定谱面时优先照谱，不为展示创作技巧改音。纯音效走音效流程。
+
 1. **定基准**：A4 = 440 Hz，选调性和音阶（`pitch.mjs scale`）。
 2. **算音级**：不常见或拿不准的音，用 `pitch.mjs freq` 算出来，不许手写频率。
-3. **写谱面**：按 `references/score-format.md` 写 JSON（旋律、低音、和声分层）。
+3. **写谱面**：按 `references/score-format.md` 写 JSON。先定主线；加声部前说明它补什么、何时进退。独奏可以不加层，配器对照见 `references/orchestration.md`。
 4. **渲染**：`node scripts/synth.mjs <score.json> <out.wav>`
 5. **验音准**：先 `node scripts/pitch-check.mjs --score <score.json>`（逐音），再 `--wav <交付.wav>` 复核混音；都必须 PASS。
 6. **混音体检**：`node scripts/mix-check.mjs <交付.wav>`，看频段占比、重心、crest、立体声宽度。

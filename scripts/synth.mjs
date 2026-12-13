@@ -3,7 +3,7 @@
  * synth.mjs — 谱面 JSON → WAV（零依赖，Node 18+）。
  *
  * 乐器由 presets/instruments.json 的数据驱动：
- *   kind: struck / sustain / membrane，渲染器只认参数，不认识具体乐器名。
+ *   kind: struck / sustain / membrane / fitted（拟合参数与乐句演奏）。
  *
  * 用法：node scripts/synth.mjs <score.json> <out.wav>
  */
@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { writeWavChannels, foldLoopSingle } from './loop.mjs';
+import { fittedVoice } from './fitted/play.mjs';
 
 const BASE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const SR = 44100;
@@ -351,14 +352,17 @@ export function renderScore(score, sr = SR, opts = {}) {
     const preset = PRESETS[name];
     if (!preset) throw new Error('未知乐器: ' + name + '（可用: ' + Object.keys(PRESETS).join(', ') + '）');
     const buf = new Float32Array(frames);
+    const play = preset.kind === 'fitted' ? fittedVoice(preset, track, sr) : null;
+    const events = play && track.notes.map(([name]) => parseEvent(name));
     let beat = 0;
-    for (const [note, dur] of track.notes) {
+    for (const [index, [note, dur]] of track.notes.entries()) {
       const start = beat * spb;
       const len = Number(dur) * spb;
-      const event = parseEvent(note);
+      const event = play ? events[index] : parseEvent(note);
       if (!event.rest) {
         for (const midi of event.midis) {
-          renderPreset(preset, buf, sr, start, midi, gain, len);
+          if (play) play(buf, start, midi, gain, len, events, index);
+          else renderPreset(preset, buf, sr, start, midi, gain, len);
         }
       }
       beat += Number(dur);

@@ -1,4 +1,8 @@
 {
+  "fit-piano":  { "kind": "fitted", "model": "piano",  "level": 10 },
+  "fit-flute":  { "kind": "fitted", "model": "flute",  "level": 0.7 },
+  "fit-guitar": { "kind": "fitted", "model": "guitar", "level": 1 },
+  "fit-violin": { "kind": "fitted", "model": "violin", "level": 0.65 },
   "piano": {
     "kind": "struck",
     "params": {

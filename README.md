@@ -1,6 +1,20 @@
 # silver-audio-synth-skill
 
-教 AI 写出音高准确的音频：先建立**基准音级**，再组织成 BGM / 旋律，最后才合成发声；音色分层、乐器家族、配器、混音和音效各有可测指标。v2.5。
+Node.js 18+ · 零第三方运行时依赖 · [Apache-2.0](LICENSE)
+
+```bash
+git clone https://github.com/jialanhu0915/silver-audio-synth-skill.git
+cd silver-audio-synth-skill
+node scripts/synth.mjs examples/fitted.json fitted.wav
+node scripts/pitch-check.mjs --score examples/fitted.json --wav fitted.wav
+node scripts/mix-check.mjs fitted.wav
+```
+
+本仓库不分发参考录音。录音来源和拟合方法见[拟合乐器说明](references/fitted.md)，外部录音的使用遵循各来源的条款。
+
+教 AI 写出音高准确的音频：先建立**基准音级**，再组织成 BGM / 旋律，最后才合成发声；音色分层、乐器家族、配器、混音和音效各有可测指标。v2.6。
+
+新增 [四件拟合乐器与建模方法](references/fitted.md)。运行 `node scripts/synth.mjs examples/fitted.json out/fitted.wav` 试听，`node scripts/fitted-check.mjs` 检查起音、换音和旧谱兼容性。不需要下载采样库。
 
 钢琴只是校准用的参考音色，不是目标；产出可以是 BGM、游戏配乐、提示音。
 
@@ -9,8 +23,8 @@
 | 层 | 内容 | 入口 |
 |---|---|---|
 | 基准音级 | 十二平均律、音名 ↔ 频率、音分、音阶、和弦、移调 | `scripts/pitch.mjs` |
-| 组织 | 调性、和弦进行、旋律、节奏、BGM 循环 | `references/composition.md` |
-| 声音 | 参数化 preset（struck / sustain / membrane 三种渲染器，乐器是数据） | `scripts/synth.mjs` + `presets/instruments.json` |
+| 组织 | 场景设计、动机与变奏、和声连接、节奏织体、段落与循环 | `references/composition.md` |
+| 声音 | 参数化 preset（struck / sustain / membrane / fitted） | `scripts/synth.mjs` + `presets/instruments.json` |
 | 配器 | 音区、角色、家族分工 | `references/orchestration.md` |
 | 音效 | 噪声 / 扫频 / 冲击（无稳定音高） | `scripts/sfx-check.mjs` |
 | 混音 | 频段分工、声像、立体声、混音体检 | `scripts/mix-check.mjs` |
@@ -92,5 +106,6 @@ scripts/
 examples/
   scale.json, bgm-loop.json, sfx.json, layered.json, orchestra.json
 presets/
-  instruments.json       乐器参数表：加乐器改这里，不改代码
+  instruments.json       乐器参数表
+  fitted/                四种拟合乐器参数，算法见 scripts/fitted/
 ```

@@ -1,0 +1,10 @@
+{
+  "title": "四件乐器 · 接句",
+  "bpm": 96,
+  "tracks": [
+    {"instrument":"fit-flute","legato":true,"gain":0.45,"pan":-0.25,"notes":[["E5",0.5],["G5",0.5],["A5",1],["G5",2],["R",4]]},
+    {"instrument":"fit-violin","gain":0.48,"pan":0.25,"notes":[["R",4],["D5",0.5],["E5",0.5],["G5",1],["C5",2]]},
+    {"instrument":"fit-piano","gain":0.36,"pan":0.1,"notes":[["C4+G4",2],["A3+E4",2],["R",4]]},
+    {"instrument":"fit-guitar","dynamic":"mf","gain":0.23,"pan":-0.2,"notes":[["R",4],["G4",1],["B4",1],["C4",2]]}
+  ]
+}

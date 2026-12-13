@@ -243,7 +243,7 @@ if (args[0] === '--score') {
         if (mix) {
           r = measure(mix.data, mix.sr, start + offsetSec, nominal, start + len);
         } else {
-          const solo = { bpm: score.bpm || 100, tracks: [{ instrument, gain, notes: [[sub, dur]] }] };
+          const solo = { bpm: score.bpm || 100, tracks: [{ instrument, gain, dynamic: track.dynamic, notes: [[sub, dur]] }] };
           const data = renderScore(solo, 44100);
           r = measure(data, 44100, offsetSec, nominal, offsetSec + len);
         }

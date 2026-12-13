@@ -20,6 +20,8 @@
 | `tracks[]` | 音轨数组 |
 | `tracks[].instrument` | `presets/instruments.json` 里的 preset 名（现有 piano / strings / flute 等，都是示例，可以自己加） |
 | `tracks[].gain` | 0–1，默认 0.5 |
+| `tracks[].dynamic` | 拟合音色的轨道力度 `pp`、`mf`（默认）、`ff`，不等于混音增益 |
+| `tracks[].legato` | `fit-flute` 默认连接相邻单音；`false` 时每个音独立起音。休止或和弦两侧不连。见 [拟合乐器](fitted.md) |
 | `tracks[].notes` | `[音名, 拍数]` 或 `["R", 拍数]` 表示休止 |
 | `tracks[].pitchCheck` | 设 `false` 时跳过音准检查（打击乐用） |
 
